@@ -2,13 +2,14 @@
 
 SiparisIsleyici; ödemeyi kendisine verilen IOdemeStratejisi'ne devreder
 (Strategy) ve aşama değişikliklerini SiparisTakipMerkezi üzerinden yayınlar
-(Observer). Hangi kasa/donanım olduğunu bilmez; yalnızca IBilgisayar ile çalışır.
+(Observer). Sipariş numarasını ve kaydı tek SiparisKayitDefteri'nden alır (Singleton).
+Hangi kasa/donanım olduğunu bilmez; yalnızca IBilgisayar ile çalışır.
 """
 from __future__ import annotations
 
-import itertools
 from dataclasses import dataclass
 
+from .kayit import SiparisKayitDefteri
 from .odeme import IOdemeStratejisi, OdemeSonucu
 from .takip import SiparisDurumu, SiparisTakipMerkezi
 from .urunler import IBilgisayar
@@ -29,8 +30,6 @@ class Siparis:
 class SiparisIsleyici:
     """Siparişi tamamlar: ödeme (Strategy) + aşama bildirimleri (Observer)."""
 
-    _no_sayaci = itertools.count(1001)
-
     def __init__(self, odeme_stratejisi: IOdemeStratejisi, takip_merkezi: SiparisTakipMerkezi) -> None:
         self._odeme_stratejisi = odeme_stratejisi
         self._takip_merkezi = takip_merkezi
@@ -39,8 +38,10 @@ class SiparisIsleyici:
         """Strateji çalışma anında değiştirilebilir."""
         self._odeme_stratejisi = strateji
 
-    def siparisi_tamamla(self, bilgisayar: IBilgisayar) -> Siparis:
-        siparis_no = next(self._no_sayaci)
+    def siparisi_tamamla(self, bilgisayar: IBilgisayar, musteri: str = "Misafir") -> Siparis:
+        # Singleton: numara ve kayıt, uygulamadaki tek defterden gelir.
+        defter = SiparisKayitDefteri.ornek()
+        siparis_no = defter.yeni_numara()
         odeme = self._odeme_stratejisi.ode(bilgisayar.maliyet())
         siparis = Siparis(
             siparis_no=siparis_no,
@@ -48,6 +49,7 @@ class SiparisIsleyici:
             parcalar=tuple(bilgisayar.parca_listesi()),
             odeme=odeme,
         )
+        defter.kaydet(siparis, musteri)
         self._takip_merkezi.durum_guncelle(
             siparis_no, SiparisDurumu.ODEME_ALINDI, f"{odeme.yontem}: {tl(odeme.odenen_tutar, 2)}"
         )

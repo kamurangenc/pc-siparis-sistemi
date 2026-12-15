@@ -20,6 +20,7 @@ from typing import Callable
 from .ai import DilModeliHatasi, DonanimOneriAsistani, IDilModeli, OneriHatasi, varsayilan_dil_modeli
 from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, StandartSistemFabrikasi
 from .katalog import DonanimKatalogu
+from .kayit import SiparisKayitDefteri
 from .para import tl
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi
 from .siparis import SiparisIsleyici
@@ -138,6 +139,7 @@ class PencereUygulamasi:
         self._bilgisayar: IBilgisayar | None = None
         self._kuyruk: queue.Queue = queue.Queue()
         self.siparisler: list = []
+        self._gecmis_penceresi: tk.Toplevel | None = None
 
         kok.title("Modüler Bilgisayar Toplama ve Sipariş Sistemi")
         kok.geometry("1240x740")
@@ -298,8 +300,12 @@ class PencereUygulamasi:
 
         self._musteri_metni = metin_kutusu("Müşteri Bildirimleri")
         self._servis_metni = metin_kutusu("Teknik Servis Paneli")
-        self.siparis_sayisi_var = tk.StringVar(value="Verilen sipariş: 0")
-        ttk.Label(cerceve, textvariable=self.siparis_sayisi_var, font=YAZI_KALIN).pack(anchor="e", pady=(6, 0))
+        alt = ttk.Frame(cerceve)
+        alt.pack(fill="x", pady=(6, 0))
+        ttk.Button(alt, text="Sipariş Geçmişi", command=self.gecmisi_ac).pack(side="left")
+        self.siparis_sayisi_var = tk.StringVar(value="")
+        ttk.Label(alt, textvariable=self.siparis_sayisi_var, font=YAZI_KALIN).pack(side="right")
+        self._sayaci_guncelle()
         return cerceve
 
     # ----------------------------------------------------------- işlemler
@@ -350,10 +356,12 @@ class PencereUygulamasi:
             self._ad_girdisi.focus_set()
             return self._durum("Sipariş için sağ üstteki alana müşteri adını yazın.", hata=True)
         isleyici = SiparisIsleyici(self.odeme_stratejisi(), self._takip)
-        siparis = isleyici.siparisi_tamamla(self._bilgisayar)
+        siparis = isleyici.siparisi_tamamla(self._bilgisayar, self.ad_var.get())
         isleyici.montaj_surecini_yurut(siparis)
         self.siparisler.append(siparis)
-        self.siparis_sayisi_var.set(f"Verilen sipariş: {len(self.siparisler)}")
+        self._sayaci_guncelle()
+        if self._gecmis_penceresi is not None and self._gecmis_penceresi.winfo_exists():
+            self._gecmisi_doldur()
         o = siparis.odeme
         self._durum(f"Sipariş #{siparis.siparis_no} alındı — {o.yontem}: {tl(o.odenen_tutar)} ({o.aciklama}). "
                     "Aşamalar takip panelinde.")
@@ -384,6 +392,43 @@ class PencereUygulamasi:
         else:
             threading.Thread(target=calis, daemon=True).start()
             self.kok.after(100, self._kuyrugu_isle)
+
+    # ----------------------------------------------------------- sipariş geçmişi (Singleton istemcisi)
+
+    def _sayaci_guncelle(self) -> None:
+        toplam = len(SiparisKayitDefteri.ornek())
+        self.siparis_sayisi_var.set(f"Bu oturum: {len(self.siparisler)} · Toplam: {toplam}")
+
+    def gecmisi_ac(self) -> tk.Toplevel:
+        """Tüm oturumların siparişlerini tek defterden (Singleton) okuyup tabloda gösterir."""
+        if self._gecmis_penceresi is not None and self._gecmis_penceresi.winfo_exists():
+            self._gecmis_penceresi.lift()
+            return self._gecmis_penceresi
+        pencere = self._gecmis_penceresi = tk.Toplevel(self.kok)
+        pencere.title("Sipariş Geçmişi")
+        pencere.geometry("980x420")
+        pencere.configure(bg=RENK_ARKA)
+        kolonlar = (("no", "No", 70), ("tarih", "Tarih", 130), ("musteri", "Müşteri", 140),
+                    ("urun", "Ürün", 360), ("odeme", "Ödeme", 110), ("tutar", "Tutar", 120))
+        tablo = self._gecmis_tablosu = ttk.Treeview(pencere, columns=[k[0] for k in kolonlar], show="headings")
+        for kod, baslik, genislik in kolonlar:
+            tablo.heading(kod, text=baslik)
+            tablo.column(kod, width=genislik, anchor="e" if kod in ("no", "tutar") else "w")
+        tablo.pack(fill="both", expand=True, padx=12, pady=(12, 6))
+        self.gecmis_ozet_var = tk.StringVar()
+        ttk.Label(pencere, textvariable=self.gecmis_ozet_var, font=YAZI_KALIN).pack(anchor="e", padx=12, pady=(0, 10))
+        self._gecmisi_doldur()
+        pencere.update_idletasks()  # bekleyen tema olaylarını işle (erken kapatmada tkinter uyarısı olmasın)
+        return pencere
+
+    def _gecmisi_doldur(self) -> None:
+        defter = SiparisKayitDefteri.ornek()
+        tablo = self._gecmis_tablosu
+        tablo.delete(*tablo.get_children())
+        for k in reversed(defter.tum_siparisler()):  # en yeni üstte
+            tablo.insert("", "end", values=(k.siparis_no, k.tarih, k.musteri, k.urun, k.odeme_yontemi, tl(k.odenen_tutar)))
+        yer = f" · Kayıt dosyası: {defter.dosya}" if defter.dosya else " · Kayıt: yalnızca bellekte"
+        self.gecmis_ozet_var.set(f"{len(defter)} sipariş · Toplam ciro: {tl(defter.toplam_ciro())}{yer}")
 
     # ----------------------------------------------------------- yardımcılar
 

@@ -14,6 +14,7 @@ from typing import Callable
 from .ai import DilModeliHatasi, DonanimOneriAsistani, IDilModeli, OneriHatasi, varsayilan_dil_modeli
 from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, StandartSistemFabrikasi
 from .katalog import DonanimKatalogu
+from .kayit import SiparisKayitDefteri
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi
 from .siparis import SiparisIsleyici
 from .takip import MusteriBildirimPaneli, SiparisTakipMerkezi, TeknikServisPaneli
@@ -42,19 +43,21 @@ class KonsolUygulamasi:
         self._paket_fabrikasi = HazirPaketFabrikasi(self._standart_fabrika)
         self._takip = SiparisTakipMerkezi()
         self._siparisler: list = []
+        self._musteri = "Misafir"
 
     # ------------------------------------------------------------------ akış
 
     def calistir(self) -> None:
         try:
             self._cikti("=== Modüler Bilgisayar Toplama ve Sipariş Sistemi ===")
-            ad = self._sor("Adınız: ").strip() or "Misafir"
+            ad = self._musteri = self._sor("Adınız: ").strip() or "Misafir"
             self._takip.abone_ekle(MusteriBildirimPaneli(ad))
             self._takip.abone_ekle(TeknikServisPaneli())
             menu = {
                 "1": ("Kendi sistemimi toplamak istiyorum", self._kendin_topla),
                 "2": ("Hazır paketlerden seçmek istiyorum", self._paket_sec),
                 "3": ("AI asistanından öneri almak istiyorum", self._ai_onerisi),
+                "4": ("Sipariş geçmişini görmek istiyorum", self._gecmisi_goster),
                 "0": ("Çıkış", None),
             }
             while True:
@@ -136,11 +139,26 @@ class KonsolUygulamasi:
     def _siparis_ver(self, bilgisayar: IBilgisayar) -> None:
         self._sistemi_goster(bilgisayar)
         isleyici = SiparisIsleyici(self._odeme_sec(), self._takip)
-        siparis = isleyici.siparisi_tamamla(bilgisayar)
+        siparis = isleyici.siparisi_tamamla(bilgisayar, self._musteri)
         o = siparis.odeme
         self._cikti(f"Ödenen ({o.yontem}): {tl(o.odenen_tutar, 2)} — {o.aciklama}")
         isleyici.montaj_surecini_yurut(siparis)
         self._siparisler.append(siparis)
+
+    def _gecmisi_goster(self) -> None:
+        """Singleton istemcisi: tüm oturumların siparişleri aynı defterden okunur."""
+        defter = SiparisKayitDefteri.ornek()
+        kayitlar = defter.tum_siparisler()
+        if not kayitlar:
+            self._cikti("\nHenüz kayıtlı sipariş yok.")
+            return None
+        self._cikti(f"\n--- Sipariş Geçmişi ({len(kayitlar)} sipariş) ---")
+        for k in kayitlar[-10:]:
+            self._cikti(f"  #{k.siparis_no}  {k.tarih}  {k.musteri:<15} {k.urun}  —  {k.odeme_yontemi}: {tl(k.odenen_tutar)}")
+        if len(kayitlar) > 10:
+            self._cikti(f"  ... ve {len(kayitlar) - 10} eski sipariş")
+        self._cikti(f"  Toplam ciro: {tl(defter.toplam_ciro())}")
+        return None
 
     # --------------------------------------------------------------- yardımcılar
 

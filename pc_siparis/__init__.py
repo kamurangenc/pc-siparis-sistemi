@@ -5,6 +5,8 @@ Zorunlu GoF kalıpları:
     - Decorator      (yapısal)    : dekoratorler.py
     - Strategy       (davranışsal): odeme.py + siparis.py
     - Observer       (davranışsal): takip.py
+1. kapsam değişikliği:
+    - Singleton      (yaratımsal) : kayit.py
 AI asistanında ek kalıplar (ai/ paketi):
     - Adapter (yapısal), Command (davranışsal)
     - LLM kalıpları: Tool Use, Guardrail
@@ -12,6 +14,7 @@ AI asistanında ek kalıplar (ai/ paketi):
 from .dekoratorler import DonanimDecorator, EkSsdDecorator, RamYukseltmeDecorator, SiviSogutmaDecorator
 from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, PaketTarifi, StandartSistemFabrikasi, UretimHatasi
 from .katalog import DonanimBilgisi, DonanimKatalogu
+from .kayit import SiparisKaydi, SiparisKayitDefteri
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi, OdemeSonucu
 from .siparis import Siparis, SiparisIsleyici
 from .takip import (
@@ -28,6 +31,7 @@ __all__ = [
     "BilgisayarFabrikasi", "StandartSistemFabrikasi", "HazirPaketFabrikasi", "PaketTarifi", "UretimHatasi",
     "DonanimDecorator", "RamYukseltmeDecorator", "SiviSogutmaDecorator", "EkSsdDecorator",
     "DonanimKatalogu", "DonanimBilgisi",
+    "SiparisKayitDefteri", "SiparisKaydi",
     "IOdemeStratejisi", "HavaleOdemeStratejisi", "KrediKartiOdemeStratejisi", "OdemeSonucu",
     "SiparisIsleyici", "Siparis",
     "SiparisTakipMerkezi", "ISiparisGozlemcisi", "MusteriBildirimPaneli", "TeknikServisPaneli",
