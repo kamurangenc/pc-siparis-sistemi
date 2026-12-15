@@ -345,9 +345,56 @@ sequenceDiagram
 
 ---
 
+## 8. Singleton (Yaratımsal) — 1. kapsam değişikliği
+
+**Problem:** Sipariş numaraları `SiparisIsleyici` içindeki bir sayaçtan geliyordu; her açılışta 1001'den
+başlıyor, konsol ve pencere arayüzü birbirinden habersiz numara üretiyor ve siparişler uygulama kapanınca
+kayboluyordu. Numaraları ve kayıt dosyasını yöneten bir defterden iki nesne olursa numaralar çakışır ve
+kayıtlar birbirini ezer; defterden yalnızca bir tane olmalı ve her istemci aynısına ulaşmalı.
+
+**Çözüm:** `SiparisKayitDefteri` doğrudan oluşturulamaz (`__new__` engelli); tek örneğe
+`SiparisKayitDefteri.ornek()` ile ulaşılır. Örnek ilk ihtiyaçta oluşturulur (tembel) ve çift kontrollü
+kilitle iş parçacığı güvenlidir (AI asistanı ayrı iş parçacığında çalışır). Defter siparişleri JSON
+dosyasına yazar; pencerede **Sipariş Geçmişi** tablosu, konsolda geçmiş menüsü bu defterden okur.
+
+| Rol | Sınıf | Dosya |
+|---|---|---|
+| Singleton | `SiparisKayitDefteri` | `pc_siparis/kayit.py` |
+| İstemciler | `SiparisIsleyici` (numara alır, kaydeder), `KonsolUygulamasi`, `PencereUygulamasi` (geçmişi gösterir) | `siparis.py`, `konsol.py`, `pencere.py` |
+
+```mermaid
+classDiagram
+    class SiparisKayitDefteri {
+        <<Singleton>>
+        -_ornek_nesne$: SiparisKayitDefteri
+        -_olusturma_kilidi$: Lock
+        +ornek()$ SiparisKayitDefteri
+        +dosyaya_bagla(dosya)
+        +yeni_numara() int
+        +kaydet(siparis, musteri) SiparisKaydi
+        +tum_siparisler() list
+        +toplam_ciro() float
+    }
+    SiparisIsleyici ..> SiparisKayitDefteri : ornek()
+    KonsolUygulamasi ..> SiparisKayitDefteri : ornek()
+    PencereUygulamasi ..> SiparisKayitDefteri : ornek()
+    SiparisKayitDefteri --> "*" SiparisKaydi
+```
+
+**Benzer kalıplardan ayrımı:** Global değişken tekliği garanti etmez ve yeniden atanabilir; yalnızca statik
+metotlu bir sınıf durum ve yaşam döngüsünü (tembel oluşturma, dosyaya bağlanma) yönetemez; Factory Method /
+Abstract Factory her çağrıda yeni nesne üretir, Singleton hep aynı nesneyi döndürür; bağımlılık enjeksiyonunda
+tekliği dış çatı sağlar, burada sınıfın kendisi garanti eder.
+
+**Alternatif:** Defteri `main.py`'de oluşturup tüm sınıflara parametre olarak geçirmek (bağımlılık enjeksiyonu).
+**Bedel:** Global erişim gizli bir bağımlılık yaratır ve test yalıtımını zorlaştırır; bu yüzden testlere özel
+`_sifirla()` eklendi ve defter varsayılan olarak bellekte çalışıp dosyaya yalnızca uygulama başlarken bağlanır.
+
+---
+
 ## Kapsam/Kural Değişiklikleri
 
 | Değişiklik | Eklenen sınıflar | Değiştirilen sınıflar | Karşılayan kalıp |
 |---|---|---|---|
-| 1. değişiklik (10.–11. hafta) | — | — | — |
+| 1. değişiklik: Singleton + Factory ile genişletme (Aralık 2026) | `SiparisKayitDefteri`, `SiparisKaydi` (kayit.py); pencerede Sipariş Geçmişi penceresi | `SiparisIsleyici.siparisi_tamamla` (numara ve kayıt defterden), konsol ve pencerede müşteri adının siparişe aktarılması, `main.py` / `gui.py` (kayıt dosyasına bağlanma) | Singleton; Abstract Factory 2. adımda |
 | 2. değişiklik (14.–15. hafta) | — | — | — |

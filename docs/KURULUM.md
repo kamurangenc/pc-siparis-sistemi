@@ -78,7 +78,14 @@ Pencere dört bölümden oluşur:
 aşamaları takip panelinde yaklaşık 0,8 saniye arayla sırayla gösterilir. Hata ve bilgi mesajları
 pencerenin altındaki durum çubuğunda gösterilir.
 
-### 3.3 Etkileşimsiz örnek senaryo
+### 3.3 Sipariş geçmişi
+
+Verilen siparişler `~/.pc_siparis/siparisler.json` dosyasında saklanır (Windows'ta
+`C:\Users\<kullanıcı>\.pc_siparis\siparisler.json`); uygulama kapatılıp açıldığında sipariş numaraları
+kaldığı yerden devam eder. Pencerede **Sipariş Geçmişi** düğmesi, konsolda menüdeki `[4]` seçeneği tüm
+siparişleri ve toplam ciroyu gösterir. Geçmişi sıfırlamak için bu dosyayı silmek yeterlidir.
+
+### 3.4 Etkileşimsiz örnek senaryo
 
 Hiç girdi istemeden iki örnek siparişi baştan sona çalıştırır:
 
@@ -130,7 +137,7 @@ python -m unittest discover -s tests -v
 Beklenen son satırlar:
 
 ```
-Ran 64 tests in ...s
+Ran 75 tests in ...s
 
 OK
 ```

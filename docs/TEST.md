@@ -44,7 +44,8 @@ python -m unittest tests.test_ai.AdapterTestleri -v
 | `tests/test_ai.py` | Command, AI asistanı (Tool Use, Guardrail), Adapter (Claude ve Gemini), anahtar doğrulama | 23 |
 | `tests/test_konsol.py` | Konsol arayüzü uçtan uca akışları | 5 |
 | `tests/test_pencere.py` | Pencere arayüzü, pencere gözlemcileri, aşama animasyonu ve hata durumu | 13 |
-| **Toplam** | | **64** |
+| `tests/test_singleton.py` | Singleton: tek örnek, eş zamanlılık, kalıcılık, arayüzlerin aynı defteri paylaşması | 11 |
+| **Toplam** | | **75** |
 
 ## 4. Kalıp – Test Eşlemesi
 
@@ -169,6 +170,25 @@ Aynı davranışlar `GeminiAdapter` için sahte bir `google.genai.Client` ile de
 | `AsamaAnimasyonuTestleri.test_asamalar_sirayla_ve_aralikli_gosterilir` | Sipariş aşamaları aynı anda değil, aralıklarla ve doğru sırada (ödeme → montaj → test → kargo) gösterilir. |
 | `PencereHataTestleri.test_beklenmeyen_model_hatasinda_pencere_takilmaz` | Model beklenmeyen bir istisna fırlatsa bile pencere "düşünüyor" durumunda kalmaz; hata gösterilir ve "Öneri Al" düğmesi yeniden etkinleşir. |
 
+### 4.11 Singleton — Sipariş Kayıt Defteri (1. kapsam değişikliği)
+
+Her test başında ve sonunda tek örnek `_sifirla()` ile bırakılır; testler birbirini etkilemez ve kullanıcının
+gerçek kayıt dosyasına yazılmaz (geçici klasör kullanılır).
+
+| Test | Doğruladığı davranış |
+|---|---|
+| `test_her_cagrida_ayni_ornek_doner` | `ornek()` her çağrıda aynı nesneyi döndürür. |
+| `test_dogrudan_olusturulamaz` | `SiparisKayitDefteri()` çağrısı `TypeError` verir. |
+| `test_es_zamanli_ilk_cagrilarda_tek_ornek_olusur` | 20 iş parçacığı aynı anda ilk kez istediğinde yalnızca bir nesne oluşur. |
+| `test_es_zamanli_numaralar_cakismaz` | 8 iş parçacığı × 50 numara = 400 benzersiz numara. |
+| `test_farkli_isleyiciler_ayni_defteri_paylasir` | Farklı `SiparisIsleyici` nesneleri ardışık numara alır; kayıtlar ve toplam ciro tek defterde. |
+| `test_bos_musteri_adi_misafir_olur` | Boş müşteri adı "Misafir" olarak kaydedilir. |
+| `test_siparisler_yeni_oturumda_geri_yuklenir_ve_numara_devam_eder` | Uygulama kapanıp açıldığında eski siparişler yüklenir, numara kaldığı yerden devam eder. |
+| `test_dosya_okunabilir_json_olarak_yazilir` | Kayıt dosyası okunabilir JSON'dur (son numara ve siparişler). |
+| `test_bozuk_dosya_kenara_alinir_ve_defter_bos_baslar` | Bozuk dosya silinmeden `.bozuk.json` olarak kenara alınır, defter boş başlar. |
+| `test_konsol_gecmisi_defterden_gosterir` | Konsoldaki "Sipariş geçmişi" menüsü önceki oturumun siparişini gösterir. |
+| `test_pencere_gecmis_tablosu_ve_sayac` | Pencerede sayaç "Bu oturum: 1 · Toplam: 2" gösterir; geçmiş tablosu en yeni sipariş üstte olacak şekilde dolar. |
+
 ## 5. Manuel Kabul Testleri
 
 Otomatik testlere ek olarak, `python main.py` ile elle doğrulanacak senaryolar:
@@ -196,7 +216,7 @@ süreyi durum çubuğunda gösterir.
 
 | Bilgi | Değer |
 |---|---|
-| Tarih | 23 Kasım 2026 |
+| Tarih | 15 Aralık 2026 |
 | Ortam | Windows 11, Python 3.10.11 |
 | Komut | `python -m unittest discover -s tests -v` |
-| Sonuç | **64 test, 64 başarılı, 0 hata** (`OK`) |
+| Sonuç | **75 test, 75 başarılı, 0 hata** (`OK`) |

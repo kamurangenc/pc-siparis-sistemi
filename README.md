@@ -17,6 +17,7 @@ ilgili panellere bildiren ve müşteriye AI destekli donanım önerisi sunan bir
 | Adapter | Yapısal | `pc_siparis/ai/dil_modeli.py` | Asistanın LLM SDK'sına bağımlılığı; Gemini ve Claude aynı arayüzle, anahtarsız test edilebilir |
 | Command | Davranışsal | `pc_siparis/ai/araclar.py` | Modelin araç isteklerinin if/else ile karşılanması |
 | Tool Use, Guardrail | LLM | `pc_siparis/ai/` | Modelin fiyat/parça uydurması, bütçe dışı öneri, prompt injection |
+| Singleton | Yaratımsal | `pc_siparis/kayit.py` | Sipariş numaralarının çakışması ve siparişlerin kaybolması (1. kapsam değişikliği) |
 
 Kodda her rol, sınıfın üstünde `# [Kalıp: Rol]` yorumuyla işaretlidir.
 Ayrıntılı rol tabloları, UML sınıf ve sıralama diyagramları: [docs/KALIP_HARITASI.md](docs/KALIP_HARITASI.md).
@@ -32,6 +33,7 @@ pc_siparis/
   fabrika.py       BilgisayarFabrikasi, StandartSistemFabrikasi, HazirPaketFabrikasi
   dekoratorler.py  DonanimDecorator ve somut donanım dekoratörleri
   katalog.py       DonanimKatalogu (kod → dekoratör)
+  kayit.py         SiparisKayitDefteri (Singleton): sipariş numaraları ve geçmişi
   odeme.py         IOdemeStratejisi ve somut ödeme stratejileri
   takip.py         SiparisTakipMerkezi, ISiparisGozlemcisi, paneller
   siparis.py       SiparisIsleyici (Strategy Context)
