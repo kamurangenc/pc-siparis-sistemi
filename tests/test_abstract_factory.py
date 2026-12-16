@@ -77,6 +77,14 @@ class KasaPlatformTestleri(unittest.TestCase):
         self.assertEqual(OfisKasasi().islemci.seviye, Seviye.GIRIS)
         self.assertEqual(OyunKasasi().islemci.seviye, Seviye.PERFORMANS)
 
+    def test_ek_ram_kasanin_bellek_tipine_uyar(self):
+        intel = RamYukseltmeDecorator(RamYukseltmeDecorator(OyunKasasi(IntelPlatformFabrikasi())))
+        amd = RamYukseltmeDecorator(OyunKasasi(AmdPlatformFabrikasi()))
+        self.assertEqual(intel.parca_listesi().count("Ek RAM: 16 GB DDR4"), 2)
+        self.assertNotIn("DDR5", " ".join(intel.parca_listesi()))
+        self.assertIn("Ek RAM: 16 GB DDR5", amd.parca_listesi())
+        self.assertEqual(intel.bellek_tipi(), "DDR4")
+
     def test_decorator_platformlu_kasayi_sarmalar(self):
         pc = RamYukseltmeDecorator(OfisKasasi(AmdPlatformFabrikasi()))
         self.assertEqual(pc.maliyet(), Decimal("18200"))

@@ -37,6 +37,10 @@ class IBilgisayar(ABC):
     def parca_listesi(self) -> list[str]:
         """Sistemdeki tüm parçaların listesi."""
 
+    def bellek_tipi(self) -> str | None:
+        """Sistemin bellek tipi (DDR4/DDR5); ek RAM aynı tipte olmalıdır. Bilinmiyorsa None."""
+        return None
+
 
 # [Abstract Factory: Client]
 class TemelKasa(IBilgisayar, ABC):
@@ -64,6 +68,9 @@ class TemelKasa(IBilgisayar, ABC):
 
     def maliyet(self) -> Decimal:
         return self.SABIT_FIYAT + self.islemci.fiyat + self.anakart.fiyat + self.bellek.fiyat
+
+    def bellek_tipi(self) -> str:
+        return self.bellek.tip
 
     def parca_listesi(self) -> list[str]:
         return [

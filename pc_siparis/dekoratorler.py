@@ -21,7 +21,7 @@ class DonanimDecorator(IBilgisayar, ABC):
     """Decorator: sarmalanan bileşene çağrıları iletir, alt sınıflar ekleme yapar.
 
     Alt sınıflar yalnızca EK_ACIKLAMA, EK_FIYAT ve EK_PARCA tanımlayarak
-    yeni bir donanım ekleyebilir; gerekirse metotları override edebilir.
+    yeni bir donanım ekleyebilir; parça sarmalanan sisteme bağlıysa ek_parca()'yı override eder.
     """
 
     EK_ACIKLAMA: str = ""
@@ -37,15 +37,25 @@ class DonanimDecorator(IBilgisayar, ABC):
     def maliyet(self) -> Decimal:
         return self._bilgisayar.maliyet() + self.EK_FIYAT
 
+    def bellek_tipi(self) -> str | None:
+        return self._bilgisayar.bellek_tipi()
+
+    def ek_parca(self) -> str:
+        return self.EK_PARCA
+
     def parca_listesi(self) -> list[str]:
-        return [*self._bilgisayar.parca_listesi(), self.EK_PARCA]
+        return [*self._bilgisayar.parca_listesi(), self.ek_parca()]
 
 
 # [Decorator: ConcreteDecorator]
 class RamYukseltmeDecorator(DonanimDecorator):
     EK_ACIKLAMA = "16 GB Ek RAM"
     EK_FIYAT = Decimal("2500")
-    EK_PARCA = "Ek RAM: 16 GB DDR5"
+    EK_PARCA = "Ek RAM: 16 GB (sistemle aynı bellek tipi)"
+
+    def ek_parca(self) -> str:
+        """Ek RAM sistemin bellek tipine uyar: Intel (DDR4) kasaya DDR4, AMD (DDR5) kasaya DDR5."""
+        return f"Ek RAM: 16 GB {self.bellek_tipi() or 'DDR5'}"
 
 
 # [Decorator: ConcreteDecorator]

@@ -106,7 +106,7 @@ class DecoratorTestleri(unittest.TestCase):
     def test_tek_dekorator_fiyat_ve_parca_ekler(self):
         pc = RamYukseltmeDecorator(OfisKasasi())
         self.assertEqual(pc.maliyet(), 15_000 + 2_500)
-        self.assertIn("Ek RAM: 16 GB DDR5", pc.parca_listesi())
+        self.assertIn("Ek RAM: 16 GB DDR4", pc.parca_listesi())
         self.assertEqual(len(pc.parca_listesi()), len(OfisKasasi().parca_listesi()) + 1)
 
     def test_dekoratorler_ic_ice_sarmalanabilir(self):
