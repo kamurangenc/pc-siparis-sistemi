@@ -29,10 +29,15 @@ class BilgisayarFabrikasi(ABC):
 
     `siparis_icin_hazirla` tüm fabrikalar için ortak süreçtir (üret → kalite
     kontrol → seri numarası). Değişen tek adım `bilgisayar_olustur`'dur.
+    İstemciler factory method'u doğrudan çağırmaz; ya `siparis_icin_hazirla`
+    (gerçek üretim) ya da `onizle` (fiyat/bilgi için, seri numarası almaz) kullanır.
     """
+
+    SERI_ON_EKI = "PC"
 
     def __init__(self) -> None:
         self._seri_sayaci = 0
+        self.son_seri_no: str | None = None
 
     @abstractmethod
     def bilgisayar_olustur(self, secim: str) -> IBilgisayar:
@@ -42,15 +47,18 @@ class BilgisayarFabrikasi(ABC):
     def secenekler(self) -> dict[str, str]:
         """Bu fabrikanın üretebildiği seçenekler: {kod: açıklama}."""
 
-    def siparis_icin_hazirla(self, secim: str) -> IBilgisayar:
-        """Ortak üretim süreci; somut ürünü factory method'dan alır."""
+    def onizle(self, secim: str) -> IBilgisayar:
+        """Fiyat/bilgi için ürün: factory method + kalite kontrol, seri numarası verilmez."""
         bilgisayar = self.bilgisayar_olustur(secim)
         self._kalite_kontrol(bilgisayar)
+        return bilgisayar
+
+    def siparis_icin_hazirla(self, secim: str) -> IBilgisayar:
+        """Ortak üretim süreci: ürün (factory method) → kalite kontrol → seri numarası."""
+        bilgisayar = self.onizle(secim)
         self._seri_sayaci += 1
         self.son_seri_no = f"{self.SERI_ON_EKI}-{self._seri_sayaci:04d}"
         return bilgisayar
-
-    SERI_ON_EKI = "PC"
 
     @staticmethod
     def _kalite_kontrol(bilgisayar: IBilgisayar) -> None:

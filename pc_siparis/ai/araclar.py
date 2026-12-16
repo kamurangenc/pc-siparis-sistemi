@@ -42,10 +42,15 @@ class IArac(ABC):
         """Komutu yürütür; modele dönecek metni (JSON) verir."""
 
 
-def _sistem_kur(fabrika: BilgisayarFabrikasi, katalog: DonanimKatalogu, kasa: str, donanimlar: list[str]) -> IBilgisayar:
-    """Fabrika (Factory Method) + katalog (Decorator) ile gerçek ürünü oluşturur."""
+def _sistem_kur(fabrika: BilgisayarFabrikasi, katalog: DonanimKatalogu, kasa: str, donanimlar: list[str],
+                uretim: bool = False) -> IBilgisayar:
+    """Fabrika (Factory Method) + katalog (Decorator) ile ürünü oluşturur.
+
+    Factory Method'un ortak süreci atlanmaz: gerçek öneri `siparis_icin_hazirla`
+    ile (kalite kontrol + seri numarası), fiyat hesabı `onizle` ile (kalite kontrol) üretilir.
+    """
     try:
-        bilgisayar = fabrika.bilgisayar_olustur(kasa)
+        bilgisayar = fabrika.siparis_icin_hazirla(kasa) if uretim else fabrika.onizle(kasa)
         for kod in donanimlar:
             bilgisayar = katalog.ekle(bilgisayar, kod)
     except ValueError as e:
@@ -76,7 +81,7 @@ class KatalogListeleAraci(IArac):
     def calistir(self, girdi: dict[str, Any]) -> str:
         kasalar = {}
         for kod in self._fabrika.secenekler():
-            pc = self._fabrika.bilgisayar_olustur(kod)
+            pc = self._fabrika.onizle(kod)
             kasalar[kod] = {"ad": pc.aciklama(), "fiyat_tl": pc.maliyet(), "parcalar": pc.parca_listesi()}
         donanimlar = {d.kod: {"ad": d.aciklama, "fiyat_tl": d.fiyat, "parca": d.parca} for d in self._katalog.tum_bilgiler()}
         return json.dumps({"kasalar": kasalar, "donanimlar": donanimlar}, ensure_ascii=False)
@@ -128,7 +133,7 @@ class OneriSunAraci(IArac):
         self.son_oneri: tuple[IBilgisayar, str] | None = None
 
     def calistir(self, girdi: dict[str, Any]) -> str:
-        pc = _sistem_kur(self._fabrika, self._katalog, girdi["kasa"], girdi["donanimlar"])
+        pc = _sistem_kur(self._fabrika, self._katalog, girdi["kasa"], girdi["donanimlar"], uretim=True)
         self.son_oneri = (pc, girdi["gerekce"])
         return json.dumps({"durum": "kaydedildi", "toplam_tl": pc.maliyet()}, ensure_ascii=False)
 

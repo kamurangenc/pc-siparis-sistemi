@@ -71,6 +71,17 @@ class AsistanTestleri(unittest.TestCase):
         self.assertEqual(sonuc.bilgisayar.maliyet(), 42_500)
         self.assertEqual(sonuc.adim_sayisi, 3)
 
+    def test_oneri_factory_method_ortak_surecinden_gecer(self):
+        """Öneri seri numarası alır (siparis_icin_hazirla); fiyat sorguları numara tüketmez (onizle)."""
+        fabrika = StandartSistemFabrikasi()
+        model = SenaryoluModel([
+            ("fiyat_hesapla", {"kasa": "oyun", "donanimlar": []}),
+            ("fiyat_hesapla", {"kasa": "ofis", "donanimlar": []}),
+            ("oneri_sun", {"kasa": "oyun", "donanimlar": ["ram"], "gerekce": "x"}),
+        ])
+        DonanimOneriAsistani(model, fabrika=fabrika).oner("oyun")
+        self.assertEqual(fabrika.son_seri_no, "STD-0001")
+
     def test_cikti_guardrail_butce_asimini_reddeder_ve_duzeltme_ister(self):
         model = SenaryoluModel([
             ("oneri_sun", {"kasa": "oyun", "donanimlar": ["ram", "ek_ssd"], "gerekce": "x"}),

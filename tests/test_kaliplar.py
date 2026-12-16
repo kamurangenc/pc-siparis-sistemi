@@ -57,6 +57,14 @@ class FactoryMethodTestleri(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.fabrika.bilgisayar_olustur("sunucu")
 
+    def test_seri_no_baslangicta_tanimli(self):
+        self.assertIsNone(StandartSistemFabrikasi().son_seri_no)
+
+    def test_onizleme_kalite_kontrolden_gecer_seri_no_almaz(self):
+        pc = self.fabrika.onizle("oyun")
+        self.assertIsInstance(pc, OyunKasasi)
+        self.assertIsNone(self.fabrika.son_seri_no)
+
     def test_ortak_surec_seri_no_verir(self):
         self.fabrika.siparis_icin_hazirla("ofis")
         self.fabrika.siparis_icin_hazirla("oyun")
