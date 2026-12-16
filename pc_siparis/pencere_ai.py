@@ -22,6 +22,13 @@ MODEL_BILINMIYOR = "Model, ilk öneride seçilir."
 
 
 class AiAsistanSekmesi(ttk.Frame):
+    # Bileşenler __init__ içinden çağrılan _kur() içinde oluşturulur.
+    istek_metni: tk.Text
+    butce_var: tk.StringVar
+    dugme: ttk.Button
+    gerekce_var: tk.StringVar
+    model_var: tk.StringVar
+
     def __init__(self, ebeveyn, kok: tk.Misc, fabrika: BilgisayarFabrikasi, katalog: DonanimKatalogu,
                  oneri_geldi: Callable[[OneriSonucu], None], durum: Callable[..., None],
                  dil_modeli: IDilModeli | None = None, senkron: bool = False) -> None:

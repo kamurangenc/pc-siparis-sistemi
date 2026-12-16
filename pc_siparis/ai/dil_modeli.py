@@ -166,6 +166,10 @@ class CevrimdisiDilModeli(IDilModeli):
     }
     OYUN_KELIMELERI = ("oyun", "yayın", "render", "kurgu", "video", "grafik", "3d")
 
+    def __init__(self) -> None:
+        # Önerilmekte olan sistem: (kasa kodu, donanım kodları); ikinci adımda istekten belirlenir.
+        self._taslak: tuple[str, list[str]] = ("ofis", [])
+
     def yanit_uret(self, sistem: str, konusma: Konusma, araclar: list[AracTanimi]) -> ModelYaniti:
         istek = konusma.kullanici_mesaji.lower()
         adim = len(konusma.adimlar)

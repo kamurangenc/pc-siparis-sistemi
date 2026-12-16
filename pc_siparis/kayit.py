@@ -60,6 +60,12 @@ class SiparisKayitDefteri:
     _ornek_nesne: SiparisKayitDefteri | None = None
     _olusturma_kilidi = threading.Lock()
 
+    # Örnek alanları: __init__ engelli olduğu için tek örnek oluşturulurken _baslat() içinde atanır.
+    _kilit: threading.RLock
+    _dosya: Path | None
+    _son_numara: int
+    _kayitlar: list[SiparisKaydi]
+
     def __new__(cls, *args, **kwargs):
         raise TypeError("SiparisKayitDefteri doğrudan oluşturulamaz; SiparisKayitDefteri.ornek() kullanın.")
 

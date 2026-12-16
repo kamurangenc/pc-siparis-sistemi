@@ -36,6 +36,26 @@ from .urunler import IBilgisayar
 
 
 class PencereUygulamasi:
+    # Arayüz bileşenleri: __init__ içinden çağrılan _arayuzu_kur() ve sütun kurucularında oluşturulur.
+    ad_var: tk.StringVar
+    durum_var: tk.StringVar
+    platform_var: tk.StringVar
+    aciklama_var: tk.StringVar
+    fiyat_var: tk.StringVar
+    yontem_var: tk.StringVar
+    taksit_var: tk.StringVar
+    odenecek_var: tk.StringVar
+    siparis_sayisi_var: tk.StringVar
+    ai_sekmesi: AiAsistanSekmesi
+    _ad_girdisi: tk.Entry
+    _durum_cubugu: tk.Label
+    _defter: ttk.Notebook
+    _parca_listesi: tk.Listbox
+    _taksit_kutusu: ttk.Combobox
+    _asama_etiketleri: dict[SiparisDurumu, tk.Label]
+    _musteri_metni: tk.Text
+    _servis_metni: tk.Text
+
     def __init__(self, kok: tk.Tk, dil_modeli: IDilModeli | None = None, senkron: bool = False,
                  asama_araligi_ms: int = 800) -> None:
         self.kok = kok
@@ -168,7 +188,7 @@ class PencereUygulamasi:
         cerceve = ttk.LabelFrame(ebeveyn, text="4. Sipariş Takibi", padding=8)
         asamalar = tk.Frame(cerceve, bg=RENK_ARKA)
         asamalar.pack(fill="x", pady=(0, 8))
-        self._asama_etiketleri: dict[SiparisDurumu, tk.Label] = {}
+        self._asama_etiketleri = {}
         for i, (durum, ad) in enumerate(zip(SiparisDurumu, ("Ödeme", "Montaj", "Test", "Kargo"))):
             asamalar.columnconfigure(i, weight=1)
             etiket = tk.Label(asamalar, text=ad, font=YAZI_KALIN, fg="white", bg=RENK_PASIF, pady=6)
