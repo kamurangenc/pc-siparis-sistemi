@@ -90,3 +90,30 @@ class KrediKartiOdemeStratejisi(IOdemeStratejisi):
             odenen_tutar=tutar,
             aciklama=detay,
         )
+
+
+# --------------------------------------------------------------------------- seçim yardımcıları
+# Konsol ve pencere arayüzü ödeme seçeneklerini ve strateji oluşturmayı buradan alır;
+# böylece yeni bir yöntem tek yerden eklenir ve iki arayüz aynı kuralları kullanır.
+
+ODEME_YONTEMLERI: dict[str, str] = {
+    "havale": "Havale / EFT (%5 indirim)",
+    "kart": "Kredi kartı",
+}
+TAKSIT_SECENEKLERI: tuple[int, ...] = (1, 3, 6, 9, 12)
+
+
+def taksit_aciklamasi(taksit: int) -> str:
+    return "Tek çekim" if taksit == 1 else f"{taksit} taksit (aylık %2 vade farkı)"
+
+
+def odeme_stratejisi_olustur(yontem: str, taksit: int = 1) -> IOdemeStratejisi:
+    """Seçilen yöntem koduna göre stratejiyi oluşturur (Context yalnızca arayüzü görür)."""
+    ureticiler = {
+        "havale": HavaleOdemeStratejisi,
+        "kart": lambda: KrediKartiOdemeStratejisi(taksit),
+    }
+    try:
+        return ureticiler[yontem]()
+    except KeyError:
+        raise ValueError(f"Bilinmeyen ödeme yöntemi: '{yontem}'. Geçerli: {', '.join(ureticiler)}") from None

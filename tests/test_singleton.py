@@ -166,10 +166,10 @@ class ArayuzlerAyniDefteriKullanirTestleri(unittest.TestCase):
             uyg.kaynak_sec("standart", "oyun")
             uyg.siparisi_tamamla()
             self.assertEqual(uyg.siparis_sayisi_var.get(), "Bu oturum: 1 · Toplam: 2")
-            uyg.gecmisi_ac()
-            satirlar = [uyg._gecmis_tablosu.item(i)["values"] for i in uyg._gecmis_tablosu.get_children()]
+            gecmis = uyg.gecmisi_ac()
+            satirlar = gecmis.satirlar()
             self.assertEqual([s[2] for s in satirlar], ["Ayşe", "Önceki Oturum"])  # en yeni üstte
-            self.assertIn("2 sipariş", uyg.gecmis_ozet_var.get())
+            self.assertIn("2 sipariş", gecmis.ozet_var.get())
         finally:
             kok.update()
             kok.destroy()

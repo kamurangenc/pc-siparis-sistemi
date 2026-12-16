@@ -69,7 +69,7 @@ class PencereTestleri(unittest.TestCase):
     def test_ai_onerisi_sisteme_yuklenir(self):
         self.uyg.ai_oneri_al("oyun ve video kurgu, sessiz olsun", 50_000)
         self.assertIn("Oyun Kasası", self.uyg.aciklama_var.get())
-        self.assertTrue(self.uyg.gerekce_var.get().startswith("Gerekçe:"))
+        self.assertTrue(self.uyg.ai_sekmesi.gerekce_var.get().startswith("Gerekçe:"))
         self.uyg.siparisi_tamamla()
         self.assertLessEqual(self.uyg.siparisler[0].odeme.liste_fiyati, 50_000)
 
@@ -131,7 +131,7 @@ class PencereHataTestleri(unittest.TestCase):
             uyg.ai_oneri_al("oyun", None)
             self.assertIn("Öneri alınamadı", uyg.durum_var.get())
             self.assertIn("RuntimeError", uyg.durum_var.get())
-            self.assertEqual(str(uyg._ai_dugmesi.cget("state")), "normal")
+            self.assertEqual(str(uyg.ai_sekmesi.dugme.cget("state")), "normal")
         finally:
             kok.update_idletasks()
             kok.destroy()

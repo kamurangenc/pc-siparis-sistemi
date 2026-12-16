@@ -17,7 +17,7 @@ from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, StandartSistemFab
 from .katalog import DonanimKatalogu
 from .kayit import SiparisKayitDefteri
 from .platformlar import IPlatformFabrikasi, platformlar
-from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi
+from .odeme import ODEME_YONTEMLERI, TAKSIT_SECENEKLERI, IOdemeStratejisi, odeme_stratejisi_olustur, taksit_aciklamasi
 from .siparis import SiparisIsleyici
 from .takip import MusteriBildirimPaneli, SiparisTakipMerkezi, TeknikServisPaneli
 from .urunler import IBilgisayar
@@ -29,8 +29,6 @@ class _Cikis(Exception):
 
 
 class KonsolUygulamasi:
-    TAKSIT_SECENEKLERI = ("1", "3", "6", "9", "12")
-
     def __init__(
         self,
         dil_modeli: IDilModeli | None = None,
@@ -137,16 +135,14 @@ class KonsolUygulamasi:
 
     def _odeme_sec(self) -> IOdemeStratejisi:
         """Strategy seçimi: kullanıcı seçer, Context yalnızca arayüzü görür."""
-        yontemler: dict[str, tuple[str, Callable[[], IOdemeStratejisi]]] = {
-            "1": ("Havale/EFT (%5 indirim)", lambda: HavaleOdemeStratejisi(0.05)),
-            "2": ("Kredi kartı", self._kredi_karti_stratejisi),
-        }
-        secim = self._secim_yap("Ödeme yöntemi:", {k: v[0] for k, v in yontemler.items()})
-        return yontemler[secim][1]()
-
-    def _kredi_karti_stratejisi(self) -> IOdemeStratejisi:
-        secenekler = {t: ("Tek çekim" if t == "1" else f"{t} taksit (aylık %2 vade farkı)") for t in self.TAKSIT_SECENEKLERI}
-        return KrediKartiOdemeStratejisi(int(self._secim_yap("Taksit sayısı:", secenekler)))
+        kodlar = dict(enumerate(ODEME_YONTEMLERI, 1))
+        secim = self._secim_yap("Ödeme yöntemi:", {str(i): ODEME_YONTEMLERI[k] for i, k in kodlar.items()})
+        yontem = kodlar[int(secim)]
+        taksit = 1
+        if yontem == "kart":
+            secenekler = {str(t): taksit_aciklamasi(t) for t in TAKSIT_SECENEKLERI}
+            taksit = int(self._secim_yap("Taksit sayısı:", secenekler))
+        return odeme_stratejisi_olustur(yontem, taksit)
 
     def _siparis_ver(self, bilgisayar: IBilgisayar) -> None:
         self._sistemi_goster(bilgisayar)
