@@ -8,8 +8,16 @@ classDiagram
     }
     class AracYurutucu {
         -_araclar: dict~str, IArac~
+        +gecmis: list~KomutKaydi~
         +tanimlar() list
         +yurut(cagri) AracSonucu
+        +sonucu_duzelt(cagri_id, sonuc)
+    }
+    class KomutKaydi {
+        +ad: str
+        +girdi: dict
+        +basarili: bool
+        +sure_ms: int
     }
     IArac <|.. KatalogListeleAraci
     IArac <|.. FiyatHesaplaAraci
@@ -17,4 +25,5 @@ classDiagram
     AracYurutucu o--> "*" IArac
     KatalogListeleAraci --> BilgisayarFabrikasi : receiver
     FiyatHesaplaAraci --> DonanimKatalogu : receiver
+    AracYurutucu --> "*" KomutKaydi : kaydeder
     DonanimOneriAsistani --> AracYurutucu

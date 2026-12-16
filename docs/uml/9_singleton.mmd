@@ -1,0 +1,16 @@
+classDiagram
+    class SiparisKayitDefteri {
+        <<Singleton>>
+        -_ornek_nesne: SiparisKayitDefteri$
+        -_olusturma_kilidi: Lock$
+        +ornek()$ SiparisKayitDefteri
+        +dosyaya_bagla(dosya)
+        +yeni_numara() int
+        +kaydet(siparis, musteri) SiparisKaydi
+        +tum_siparisler() list
+        +toplam_ciro() Decimal
+    }
+    SiparisIsleyici ..> SiparisKayitDefteri : ornek()
+    KonsolUygulamasi ..> SiparisKayitDefteri : ornek()
+    SiparisGecmisiPenceresi ..> SiparisKayitDefteri : ornek()
+    SiparisKayitDefteri --> "*" SiparisKaydi

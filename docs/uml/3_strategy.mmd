@@ -6,7 +6,7 @@ classDiagram
     }
     class IOdemeStratejisi {
         <<abstract>>
-        +odeme_tutari_hesapla(fiyat)* float
+        +odeme_tutari_hesapla(fiyat)* Decimal
         +ode(fiyat)* OdemeSonucu
     }
     SiparisIsleyici o--> IOdemeStratejisi

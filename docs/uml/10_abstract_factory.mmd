@@ -1,0 +1,32 @@
+classDiagram
+    class IPlatformFabrikasi {
+        <<abstract>>
+        +islemci_olustur(seviye)* IIslemci
+        +anakart_olustur(seviye)* IAnakart
+        +bellek_olustur(seviye)* IBellek
+    }
+    class TemelKasa {
+        <<abstract>>
+        +platform: IPlatformFabrikasi
+        +islemci: IIslemci
+        +anakart: IAnakart
+        +bellek: IBellek
+        +maliyet() Decimal
+    }
+    IPlatformFabrikasi <|.. IntelPlatformFabrikasi
+    IPlatformFabrikasi <|.. AmdPlatformFabrikasi
+    IIslemci <|-- IntelIslemci
+    IIslemci <|-- AmdIslemci
+    IAnakart <|-- IntelAnakart
+    IAnakart <|-- AmdAnakart
+    IBellek <|-- Ddr4Bellek
+    IBellek <|-- Ddr5Bellek
+    IntelPlatformFabrikasi ..> IntelIslemci
+    IntelPlatformFabrikasi ..> IntelAnakart
+    IntelPlatformFabrikasi ..> Ddr4Bellek
+    AmdPlatformFabrikasi ..> AmdIslemci
+    AmdPlatformFabrikasi ..> AmdAnakart
+    AmdPlatformFabrikasi ..> Ddr5Bellek
+    TemelKasa o--> IPlatformFabrikasi
+    TemelKasa <|-- OfisKasasi
+    TemelKasa <|-- OyunKasasi

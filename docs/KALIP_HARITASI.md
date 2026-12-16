@@ -14,8 +14,11 @@ numarası verme gibi üretim adımlarının her ürün türü için tekrar yazı
 
 **Çözüm:** `BilgisayarFabrikasi.siparis_icin_hazirla` ortak süreci (üret → kalite kontrol →
 seri no) bir kez tanımlar; yalnızca "ne üretileceği" (`bilgisayar_olustur`) alt sınıflara
-bırakılır. Konsol arayüzü `_fabrikadan_al(fabrika)` metodunda hangi fabrika verilirse verilsin
-aynı kodu çalıştırır.
+bırakılır. İstemciler factory method'u doğrudan çağırmaz: gerçek üretim için
+`siparis_icin_hazirla`, fiyat/katalog bilgisi için `onizle` (kalite kontrol yapılır, seri numarası
+verilmez) kullanılır. Konsol, pencere ve AI araçları hangi fabrika verilirse verilsin aynı kodu
+çalıştırır. `StandartSistemFabrikasi` ürettiği kasaya seçili platform fabrikasını (Abstract Factory,
+bkz. bölüm 9) verir.
 
 | Rol | Sınıf | Dosya |
 |---|---|---|
@@ -23,7 +26,7 @@ aynı kodu çalıştırır.
 | ConcreteCreator | `StandartSistemFabrikasi`, `HazirPaketFabrikasi` | `pc_siparis/fabrika.py` |
 | Product | `IBilgisayar` | `pc_siparis/urunler.py` |
 | ConcreteProduct | `OfisKasasi`, `OyunKasasi` (+ dekore edilmiş paketler) | `pc_siparis/urunler.py` |
-| İstemci | `KonsolUygulamasi._fabrikadan_al`, `PencereUygulamasi._fabrika_sekmesi` | `pc_siparis/konsol.py`, `pc_siparis/pencere.py` |
+| İstemci | `KonsolUygulamasi._fabrikadan_al`, `PencereUygulamasi.kaynak_sec`, AI araçları (`_sistem_kur`: öneri `siparis_icin_hazirla`, fiyat `onizle`) | `konsol.py`, `pencere.py`, `ai/araclar.py` |
 
 ```mermaid
 classDiagram
@@ -33,12 +36,15 @@ classDiagram
         +bilgisayar_olustur(secim)* IBilgisayar
         +secenekler()* dict
         +siparis_icin_hazirla(secim) IBilgisayar
+        +onizle(secim) IBilgisayar
         -_kalite_kontrol(bilgisayar)
     }
     class StandartSistemFabrikasi {
         -_modeller: dict
+        +platform: IPlatformFabrikasi
         +bilgisayar_olustur(secim) IBilgisayar
         +kasa_kaydet(kod, sinif)
+        +platform_sec(platform)
     }
     class HazirPaketFabrikasi {
         -_paketler: dict~str, PaketTarifi~
@@ -48,16 +54,18 @@ classDiagram
     class IBilgisayar {
         <<abstract>>
         +aciklama()* str
-        +maliyet()* float
+        +maliyet()* Decimal
         +parca_listesi()* list
     }
     BilgisayarFabrikasi <|-- StandartSistemFabrikasi
     BilgisayarFabrikasi <|-- HazirPaketFabrikasi
     HazirPaketFabrikasi o--> StandartSistemFabrikasi : temel kasa için
+    StandartSistemFabrikasi o--> IPlatformFabrikasi : kasaya verir
     IBilgisayar <|.. OfisKasasi
     IBilgisayar <|.. OyunKasasi
     BilgisayarFabrikasi ..> IBilgisayar : üretir
     KonsolUygulamasi ..> BilgisayarFabrikasi : kullanır
+    FiyatHesaplaAraci ..> BilgisayarFabrikasi : onizle
 ```
 
 **Alternatif:** Simple Factory (tek bir `if/else` fonksiyonu) veya istemcide doğrudan nesne oluşturma.
@@ -82,14 +90,14 @@ classDiagram
     class IBilgisayar {
         <<abstract>>
         +aciklama()* str
-        +maliyet()* float
+        +maliyet()* Decimal
         +parca_listesi()* list
     }
     class DonanimDecorator {
         <<abstract>>
         -_bilgisayar: IBilgisayar
         +aciklama() str
-        +maliyet() float
+        +maliyet() Decimal
         +parca_listesi() list
     }
     IBilgisayar <|.. OfisKasasi
@@ -126,7 +134,7 @@ classDiagram
     }
     class IOdemeStratejisi {
         <<abstract>>
-        +odeme_tutari_hesapla(fiyat)* float
+        +odeme_tutari_hesapla(fiyat)* Decimal
         +ode(fiyat)* OdemeSonucu
     }
     SiparisIsleyici o--> IOdemeStratejisi
@@ -149,7 +157,7 @@ servis panelini vb. doğrudan çağırırsa her yeni bildirim kanalı sipariş k
 | Subject | `SiparisTakipMerkezi` | `pc_siparis/takip.py` |
 | Observer | `ISiparisGozlemcisi` | `pc_siparis/takip.py` |
 | ConcreteObserver | `MusteriBildirimPaneli`, `TeknikServisPaneli` | `pc_siparis/takip.py` |
-| ConcreteObserver (pencere) | `SiraliGosterimGozlemcisi` (takip merkezine abone olur, bildirimleri aşağıdaki panellere aralıklarla iletir), `PencereMusteriPaneli`, `PencereTeknikServisPaneli`, `SiparisDurumGostergesi` | `pc_siparis/pencere.py` |
+| ConcreteObserver (pencere) | `SiraliGosterimGozlemcisi` (takip merkezine abone olur, bildirimleri aşağıdaki panellere aralıklarla iletir), `PencereMusteriPaneli`, `PencereTeknikServisPaneli`, `SiparisDurumGostergesi` | `pc_siparis/pencere_gozlemcileri.py` |
 
 ```mermaid
 classDiagram
@@ -277,6 +285,12 @@ araçta değiştirmeyi gerektirir ve isteği, onu yerine getiren nesneye (fabrik
 | Invoker | `AracYurutucu` | `pc_siparis/ai/araclar.py` |
 | Receiver | `BilgisayarFabrikasi`, `DonanimKatalogu` | `pc_siparis/fabrika.py`, `pc_siparis/katalog.py` |
 | Client | `DonanimOneriAsistani` (komutları oluşturup Invoker'a verir) | `pc_siparis/ai/asistan.py` |
+| Komut kaydı | `KomutKaydi` (Invoker'ın tuttuğu geçmiş: ad, girdi, sonuç, süre) | `pc_siparis/ai/araclar.py` |
+
+**Strategy'den farkı:** Command'da istek saklanabilir bir nesnedir. `AracYurutucu` yürüttüğü her komutu
+`KomutKaydi` olarak geçmişe yazar (çıktı guardrail'i bir öneriyi reddederse kayıt da güncellenir); pencere ve
+konsol bu geçmişi "Asistanın adımları: katalog_listele ✓ → fiyat_hesapla ✓ → oneri_sun ✓" olarak gösterir.
+Strategy'de ise yalnızca algoritma değişir; istemcinin isteği kaydedilip izlenebilen bir nesne değildir.
 
 ```mermaid
 classDiagram
@@ -289,8 +303,16 @@ classDiagram
     }
     class AracYurutucu {
         -_araclar: dict~str, IArac~
+        +gecmis: list~KomutKaydi~
         +tanimlar() list
         +yurut(cagri) AracSonucu
+        +sonucu_duzelt(cagri_id, sonuc)
+    }
+    class KomutKaydi {
+        +ad: str
+        +girdi: dict
+        +basarili: bool
+        +sure_ms: int
     }
     IArac <|.. KatalogListeleAraci
     IArac <|.. FiyatHesaplaAraci
@@ -298,6 +320,7 @@ classDiagram
     AracYurutucu o--> "*" IArac
     KatalogListeleAraci --> BilgisayarFabrikasi : receiver
     FiyatHesaplaAraci --> DonanimKatalogu : receiver
+    AracYurutucu --> "*" KomutKaydi : kaydeder
     DonanimOneriAsistani --> AracYurutucu
 ```
 
@@ -313,7 +336,7 @@ tutarlı tutulmalıdır.
 |---|---|---|
 | **Tool Use / Function Calling** | `ai/araclar.py`, `ai/asistan.py` | Model fiyat ve parça bilgisini "uydurmak" yerine gerçek kataloğu araçlarla sorgular; fiyatlar Factory Method + Decorator ile hesaplanır. Nihai öneri serbest metin yerine `oneri_sun` aracıyla yapılandırılmış (strict JSON Schema) teslim edilir. |
 | **ReAct benzeri döngü** | `DonanimOneriAsistani.oner` | Model düşünür → araç çağırır → sonucu gözlemler → karar verir; en fazla `MAKS_ADIM` adım. |
-| **Guardrail** | `ai/guardrail.py` | Girdi: boş/uzun istek ve prompt-injection ifadeleri modele gitmeden reddedilir. Çıktı: katalogda olmayan parça veya bütçe aşımı kabul edilmez; hata modele geri bildirilir, model düzeltir. |
+| **Guardrail** | `ai/guardrail.py` | Girdi: boş/uzun istek ve prompt-injection kalıpları modele gitmeden reddedilir; metin önce normalleştirilir (Türkçe küçük harf, aksansız), böylece "ÖNCEKİ TALİMATLARI YOK SAY" ile "onceki talimatlari unut" aynı kalıba takılır. Çıktı: katalogda olmayan parça veya bütçe aşımı kabul edilmez; hata modele geri bildirilir, model düzeltir. |
 
 AI asistanının önerdiği sistem sıradan bir `IBilgisayar` olduğundan sipariş akışı
 (Strategy, Observer) hiç değiştirilmeden kullanılır.
@@ -334,12 +357,12 @@ sequenceDiagram
         A->>M: yanit_uret(sistem, konusma, araclar)
         M-->>A: ModelYaniti (araç çağrıları)
         A->>Y: yurut(cagri)
-        Y->>F: bilgisayar_olustur / ekle
+        Y->>F: onizle / siparis_icin_hazirla, ekle
         F-->>Y: IBilgisayar
         Y-->>A: AracSonucu
         A->>G: oneri_sun ise çıktı denetimi
     end
-    A-->>K: OneriSonucu(IBilgisayar, gerekçe)
+    A-->>K: OneriSonucu(IBilgisayar, gerekçe, komut geçmişi)
     K->>K: _siparis_ver (Strategy + Observer)
 ```
 
@@ -360,24 +383,24 @@ dosyasına yazar; pencerede **Sipariş Geçmişi** tablosu, konsolda geçmiş me
 | Rol | Sınıf | Dosya |
 |---|---|---|
 | Singleton | `SiparisKayitDefteri` | `pc_siparis/kayit.py` |
-| İstemciler | `SiparisIsleyici` (numara alır, kaydeder), `KonsolUygulamasi`, `PencereUygulamasi` (geçmişi gösterir) | `siparis.py`, `konsol.py`, `pencere.py` |
+| İstemciler | `SiparisIsleyici` (numara alır, kaydeder), `KonsolUygulamasi`, `PencereUygulamasi` ve `SiparisGecmisiPenceresi` (geçmişi gösterir) | `siparis.py`, `konsol.py`, `pencere.py`, `pencere_gecmis.py` |
 
 ```mermaid
 classDiagram
     class SiparisKayitDefteri {
         <<Singleton>>
-        -_ornek_nesne$: SiparisKayitDefteri
-        -_olusturma_kilidi$: Lock
+        -_ornek_nesne: SiparisKayitDefteri$
+        -_olusturma_kilidi: Lock$
         +ornek()$ SiparisKayitDefteri
         +dosyaya_bagla(dosya)
         +yeni_numara() int
         +kaydet(siparis, musteri) SiparisKaydi
         +tum_siparisler() list
-        +toplam_ciro() float
+        +toplam_ciro() Decimal
     }
     SiparisIsleyici ..> SiparisKayitDefteri : ornek()
     KonsolUygulamasi ..> SiparisKayitDefteri : ornek()
-    PencereUygulamasi ..> SiparisKayitDefteri : ornek()
+    SiparisGecmisiPenceresi ..> SiparisKayitDefteri : ornek()
     SiparisKayitDefteri --> "*" SiparisKaydi
 ```
 
@@ -392,9 +415,87 @@ tekliği dış çatı sağlar, burada sınıfın kendisi garanti eder.
 
 ---
 
+## 9. Abstract Factory (Yaratımsal) — 1. kapsam değişikliği
+
+**Problem:** Bir bilgisayarda işlemci, anakart ve bellek birbiriyle uyumlu olmalıdır: Intel işlemci AMD
+anakarta, DDR4 bellek DDR5 yuvasına takılamaz. Önceden parçalar kasa sınıflarında sabit metin olarak
+yazılıydı ve aralarında bir uyumluluk bağı yoktu; parçalar tek tek seçilseydi her istemci uyumluluğu
+kendisi denetlemek zorunda kalırdı.
+
+**Çözüm:** Her platform fabrikası birbiriyle uyumlu bir ürün **ailesi** üretir. Kasa (`TemelKasa`) işlemci,
+anakart ve belleği yalnızca `IPlatformFabrikasi` arayüzünden ister; aileyi bir kez seçmek parçaların uyumlu
+olmasını garanti eder. Kasa seviyesine göre (ofis: giriş, oyun: performans) uygun modeller gelir. Pencerede
+"Platform" seçimi, konsolda kasa öncesi platform sorusu vardır; fiyatlar seçime göre anında değişir.
+
+| Rol | Sınıf | Dosya |
+|---|---|---|
+| AbstractFactory | `IPlatformFabrikasi` | `pc_siparis/platformlar.py` |
+| ConcreteFactory | `IntelPlatformFabrikasi` (LGA1700 · DDR4), `AmdPlatformFabrikasi` (AM5 · DDR5) | `pc_siparis/platformlar.py` |
+| AbstractProduct | `IIslemci`, `IAnakart`, `IBellek` | `pc_siparis/platformlar.py` |
+| ConcreteProduct | `IntelIslemci`, `IntelAnakart`, `Ddr4Bellek` / `AmdIslemci`, `AmdAnakart`, `Ddr5Bellek` | `pc_siparis/platformlar.py` |
+| Client | `TemelKasa` (`OfisKasasi`, `OyunKasasi`) | `pc_siparis/urunler.py` |
+
+```mermaid
+classDiagram
+    class IPlatformFabrikasi {
+        <<abstract>>
+        +islemci_olustur(seviye)* IIslemci
+        +anakart_olustur(seviye)* IAnakart
+        +bellek_olustur(seviye)* IBellek
+    }
+    class TemelKasa {
+        <<abstract>>
+        +platform: IPlatformFabrikasi
+        +islemci: IIslemci
+        +anakart: IAnakart
+        +bellek: IBellek
+        +maliyet() Decimal
+    }
+    IPlatformFabrikasi <|.. IntelPlatformFabrikasi
+    IPlatformFabrikasi <|.. AmdPlatformFabrikasi
+    IIslemci <|-- IntelIslemci
+    IIslemci <|-- AmdIslemci
+    IAnakart <|-- IntelAnakart
+    IAnakart <|-- AmdAnakart
+    IBellek <|-- Ddr4Bellek
+    IBellek <|-- Ddr5Bellek
+    IntelPlatformFabrikasi ..> IntelIslemci
+    IntelPlatformFabrikasi ..> IntelAnakart
+    IntelPlatformFabrikasi ..> Ddr4Bellek
+    AmdPlatformFabrikasi ..> AmdIslemci
+    AmdPlatformFabrikasi ..> AmdAnakart
+    AmdPlatformFabrikasi ..> Ddr5Bellek
+    TemelKasa o--> IPlatformFabrikasi
+    TemelKasa <|-- OfisKasasi
+    TemelKasa <|-- OyunKasasi
+```
+
+**Benzer kalıplardan ayrımı:**
+
+| Kalıp | Ne üretir | Nasıl | Projedeki yeri |
+|---|---|---|---|
+| Factory Method | Tek ürün (kasa) | Hangi sınıfın üretileceğine alt sınıf karar verir (kalıtım) | `BilgisayarFabrikasi` |
+| **Abstract Factory** | İlişkili ürün ailesi (işlemci + anakart + bellek) | Aile başına bir fabrika nesnesi, istemciye verilir (kompozisyon) | `IPlatformFabrikasi` |
+| Simple Factory | Tek ürün | Tek fonksiyonda if/else; GoF kalıbı değil, yeni tür fonksiyonu değiştirir | kullanılmadı |
+| Builder | Tek karmaşık nesne | Adım adım kurar | kullanılmadı |
+
+Bu projede iki kalıp birlikte çalışır: Factory Method kasayı üretir, kasa içindeki uyumlu parça ailesini
+kendisine verilen Abstract Factory'den alır. Decorator da bu uyumu korur: ek RAM dekoratörü sarmaladığı
+sistemin bellek tipini (`bellek_tipi()`) sorar; Intel (DDR4) kasaya DDR4, AMD (DDR5) kasaya DDR5 ekler.
+
+**Alternatif:** Parçaları tek tek seçtirip her yerde uyumluluk kontrolü yapmak; ya da kasada `if marka == "intel"` dallanması.
+**Bedel:** Aileye yeni bir parça türü (ör. ekran kartı) eklemek arayüze ve tüm fabrikalara yeni metot eklemeyi
+gerektirir; buna karşılık yeni bir platform eklemek yalnızca yeni bir fabrika sınıfı yazmaktır.
+
+---
+
 ## Kapsam/Kural Değişiklikleri
 
-| Değişiklik | Eklenen sınıflar | Değiştirilen sınıflar | Karşılayan kalıp |
-|---|---|---|---|
-| 1. değişiklik: Singleton + Factory ile genişletme (Aralık 2026) | `SiparisKayitDefteri`, `SiparisKaydi` (kayit.py); pencerede Sipariş Geçmişi penceresi | `SiparisIsleyici.siparisi_tamamla` (numara ve kayıt defterden), konsol ve pencerede müşteri adının siparişe aktarılması, `main.py` / `gui.py` (kayıt dosyasına bağlanma) | Singleton; Abstract Factory 2. adımda |
-| 2. değişiklik (14.–15. hafta) | — | — | — |
+| Değişiklik | Eklenen sınıflar | Değiştirilen sınıflar | Karşılayan kalıp | Git etiketi |
+|---|---|---|---|---|
+| 1. değişiklik: Singleton + Factory ile genişletme (15–16 Aralık 2026) | **Singleton:** `SiparisKayitDefteri`, `SiparisKaydi` (kayit.py), `SiparisGecmisiPenceresi` (pencere_gecmis.py). **Abstract Factory:** `IPlatformFabrikasi`, `IntelPlatformFabrikasi`, `AmdPlatformFabrikasi`, `IIslemci`, `IAnakart`, `IBellek` ve altı somut parça sınıfı (platformlar.py), `TemelKasa` (urunler.py) | `SiparisIsleyici.siparisi_tamamla` (numara ve kayıt defterden); `OfisKasasi`/`OyunKasasi` (parçalar platformdan, varsayılan fiyatlar korundu); `StandartSistemFabrikasi` (`platform_sec`); konsol ve pencerede platform seçimi, sipariş geçmişi ve müşteri adı; `main.py`/`gui.py` (kayıt dosyası) | Singleton, Abstract Factory | `degisiklik-1` |
+| 2. değişiklik (14.–15. hafta) | — | — | — | — |
+
+Aynı değişiklikte ilk değerlendirmede işaret edilen noktalar da giderildi: AI araçları Factory Method'un
+ortak sürecini (`siparis_icin_hazirla` / `onizle`) kullanıyor, `son_seri_no` `__init__` içinde tanımlı,
+para hesapları `Decimal` ile yapılıyor ve `pencere.py` sorumluluklarına göre dört modüle bölündü.

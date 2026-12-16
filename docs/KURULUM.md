@@ -47,9 +47,12 @@ python main.py
 
 1. Uygulama adınızı sorar.
 2. Ana menüden bir işlem seçilir:
-   - `[1]` Kendi sistemini topla: temel kasa seçilir, ek donanımlar tek tek eklenir.
+   - `[1]` Kendi sistemini topla: önce platform (önerilen / Intel / AMD), sonra temel kasa seçilir,
+     ek donanımlar tek tek eklenir. Seçilen platform işlemci, anakart ve belleği uyumlu bir aile olarak belirler.
    - `[2]` Hazır paket seç: öğrenci, yayıncı veya pro paketlerinden biri seçilir; istenirse donanım eklenir.
-   - `[3]` AI asistanından öneri al: ihtiyaç ve bütçe yazılır, asistan katalogdan bir sistem önerir.
+   - `[3]` AI asistanından öneri al: ihtiyaç ve bütçe yazılır, asistan katalogdan bir sistem önerir
+     ve yürüttüğü adımları (komut geçmişi) gösterir.
+   - `[4]` Sipariş geçmişi: önceki oturumlar dahil tüm siparişler ve toplam ciro.
    - `[0]` Çıkış.
 3. Ödeme yöntemi seçilir: havale (%5 indirim) veya kredi kartı (tek çekim ya da taksit).
 4. Sipariş aşamaları (ödeme, montaj, test, kargo) müşteri ve teknik servis panellerinde görüntülenir.
@@ -65,7 +68,8 @@ python gui.py
 
 Pencere dört bölümden oluşur:
 
-1. **Ürün Seçimi:** "Temel Kasa" veya "Hazır Paket" sekmesinden seçim yapılıp **Seç ve Üret**'e
+1. **Ürün Seçimi:** "Temel Kasa" sekmesinde önce **Platform** (önerilen / Intel / AMD) seçilir; kasa
+   fiyatları seçime göre güncellenir. "Temel Kasa" veya "Hazır Paket" sekmesinden seçim yapılıp **Seç ve Üret**'e
    basılır. "AI Asistanı" sekmesinde ihtiyaç ve bütçe yazılıp **Öneri Al**'a basılır.
 2. **Sistem ve Ek Donanım:** Seçilen sistemin parçaları ve liste fiyatı görünür; **+** düğmeleriyle
    donanım eklenir, **Ek donanımları kaldır** ile temel sisteme dönülür.
@@ -137,7 +141,7 @@ python -m unittest discover -s tests -v
 Beklenen son satırlar:
 
 ```
-Ran 75 tests in ...s
+Ran 105 tests in ...s
 
 OK
 ```

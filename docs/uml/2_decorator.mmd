@@ -2,14 +2,14 @@ classDiagram
     class IBilgisayar {
         <<abstract>>
         +aciklama()* str
-        +maliyet()* float
+        +maliyet()* Decimal
         +parca_listesi()* list
     }
     class DonanimDecorator {
         <<abstract>>
         -_bilgisayar: IBilgisayar
         +aciklama() str
-        +maliyet() float
+        +maliyet() Decimal
         +parca_listesi() list
     }
     IBilgisayar <|.. OfisKasasi

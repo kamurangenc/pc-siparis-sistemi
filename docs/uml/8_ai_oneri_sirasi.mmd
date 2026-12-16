@@ -11,10 +11,10 @@ sequenceDiagram
         A->>M: yanit_uret(sistem, konusma, araclar)
         M-->>A: ModelYaniti (araç çağrıları)
         A->>Y: yurut(cagri)
-        Y->>F: bilgisayar_olustur / ekle
+        Y->>F: onizle / siparis_icin_hazirla, ekle
         F-->>Y: IBilgisayar
         Y-->>A: AracSonucu
         A->>G: oneri_sun ise çıktı denetimi
     end
-    A-->>K: OneriSonucu(IBilgisayar, gerekçe)
+    A-->>K: OneriSonucu(IBilgisayar, gerekçe, komut geçmişi)
     K->>K: _siparis_ver (Strategy + Observer)

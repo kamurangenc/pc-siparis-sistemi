@@ -18,6 +18,7 @@ ilgili panellere bildiren ve müşteriye AI destekli donanım önerisi sunan bir
 | Command | Davranışsal | `pc_siparis/ai/araclar.py` | Modelin araç isteklerinin if/else ile karşılanması |
 | Tool Use, Guardrail | LLM | `pc_siparis/ai/` | Modelin fiyat/parça uydurması, bütçe dışı öneri, prompt injection |
 | Singleton | Yaratımsal | `pc_siparis/kayit.py` | Sipariş numaralarının çakışması ve siparişlerin kaybolması (1. kapsam değişikliği) |
+| Abstract Factory | Yaratımsal | `pc_siparis/platformlar.py` | Uyumsuz işlemci/anakart/bellek kombinasyonları; Intel ve AMD aileleri (1. kapsam değişikliği) |
 
 Kodda her rol, sınıfın üstünde `# [Kalıp: Rol]` yorumuyla işaretlidir.
 Ayrıntılı rol tabloları, UML sınıf ve sıralama diyagramları: [docs/KALIP_HARITASI.md](docs/KALIP_HARITASI.md).
@@ -29,19 +30,23 @@ Tasarım raporu (Word): [docs/Tasarim_Raporu.docx](docs/Tasarim_Raporu.docx) · 
 
 ```
 pc_siparis/
-  urunler.py       IBilgisayar, OfisKasasi, OyunKasasi
+  urunler.py       IBilgisayar, TemelKasa, OfisKasasi, OyunKasasi
+  platformlar.py   IPlatformFabrikasi (Abstract Factory): Intel/AMD uyumlu parça aileleri
   fabrika.py       BilgisayarFabrikasi, StandartSistemFabrikasi, HazirPaketFabrikasi
   dekoratorler.py  DonanimDecorator ve somut donanım dekoratörleri
   katalog.py       DonanimKatalogu (kod → dekoratör)
   kayit.py         SiparisKayitDefteri (Singleton): sipariş numaraları ve geçmişi
-  odeme.py         IOdemeStratejisi ve somut ödeme stratejileri
+  odeme.py         IOdemeStratejisi, somut stratejiler, ortak ödeme seçenekleri
+  para.py          Decimal tabanlı para hesapları ve Türkçe yazım
   takip.py         SiparisTakipMerkezi, ISiparisGozlemcisi, paneller
   siparis.py       SiparisIsleyici (Strategy Context)
   konsol.py        Etkileşimli konsol arayüzü
-  pencere.py       Pencere arayüzü (tkinter) ve pencere gözlemcileri
+  pencere.py       Pencere arayüzü (tkinter): ana pencere
+  pencere_ai.py, pencere_gecmis.py, pencere_gozlemcileri.py, pencere_stil.py
+                   AI sekmesi, sipariş geçmişi, Observer panelleri, tema
   ai/
     dil_modeli.py  IDilModeli, GeminiAdapter, ClaudeAdapter, CevrimdisiDilModeli
-    araclar.py     IArac (Command), araçlar, AracYurutucu
+    araclar.py     IArac (Command), araçlar, AracYurutucu (komut geçmişiyle)
     guardrail.py   Girdi ve çıktı denetimi
     asistan.py     DonanimOneriAsistani (Tool Use döngüsü)
 tests/             unittest testleri
