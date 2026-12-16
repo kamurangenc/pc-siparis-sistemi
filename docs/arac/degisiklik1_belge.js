@@ -63,43 +63,45 @@ const icerik = [
     text: "EBLG443 Tasarım Kalıpları · Modüler Bilgisayar Toplama ve Sipariş Sistemi · Kamuran Genç (20262013046) · github.com/kamurangenc/pc-siparis-sistemi",
     size: 17, color: "555555" })] }),
 
-  P("Listedeki dört kalıptan **Command** ve **Adapter** projede yapay zekâ asistanı için zaten kullanılıyordu. " +
-    "Projeyi gerçekten genişletmek için, karşılanmamış iki ihtiyacı çözen **Singleton** ve **Factory** (Abstract Factory biçiminde) seçildi. " +
-    "Değişiklikler mevcut sınıflara en az dokunarak, yeni sınıflar eklenerek yapıldı, 15 ve 16 Aralık 2026 tarihlerinde commit edildi ve `degisiklik-1` etiketiyle işaretlendi."),
+  P("Projeyi listedeki kalıplardan **Singleton** ve **Factory** (Abstract Factory biçiminde) ile genişletmeyi seçtim. " +
+    "**Command** ve **Adapter** projede yapay zekâ asistanı için zaten kullanıldığından, projeye yeni bir yetenek kazandıracak ve " +
+    "henüz karşılanmamış iki ihtiyacı çözecek kalıpları tercih ettim. Her iki özellik de mevcut sınıflara en az dokunarak, yeni sınıflarla eklenecek."),
 
   baslik("1. Singleton — Sipariş Kayıt Defteri"),
-  P("**Eklenen özellik:** `SiparisKayitDefteri` (pc_siparis/kayit.py). Siparişler artık uygulama kapansa da saklanıyor (JSON dosyası), " +
-    "sipariş numaraları oturumlar boyunca benzersiz ve artan şekilde veriliyor. Pencere arayüzüne **Sipariş Geçmişi** tablosu ve toplam ciro, " +
-    "konsola \"Sipariş geçmişi\" menüsü eklendi; ekrandaki sayaç \"Bu oturum / Toplam\" sipariş sayısını gösteriyor."),
-  P("**Neden Singleton:** Önceden numaralar her açılışta 1001'den başlıyor ve kayıtlar kayboluyordu. Numaraları ve kayıt dosyasını yöneten " +
-    "defterden iki nesne olsaydı numaralar çakışır, biri diğerinin kayıtlarını ezerdi. Bu yüzden defterden yalnızca bir nesne olmalı ve " +
-    "`SiparisIsleyici`, konsol ve pencere arayüzü ona parametre zinciri olmadan `SiparisKayitDefteri.ornek()` ile ulaşmalı. " +
-    "Doğrudan `SiparisKayitDefteri()` çağrısı engellendi; örnek ilk ihtiyaçta oluşturuluyor ve AI asistanı ayrı iş parçacığında " +
-    "çalıştığı için çift kontrollü kilitle iş parçacığı güvenli hâle getirildi."),
+  P("**Eklenecek özellik:** Siparişlerin uygulama kapansa da saklanması ve sipariş numaralarının oturumlar boyunca benzersiz verilmesi. " +
+    "Tüm siparişleri tutan tek bir `SiparisKayitDefteri` olacak; pencere arayüzünde **Sipariş Geçmişi** tablosu ve toplam ciro, " +
+    "konsolda sipariş geçmişi menüsü bu defterden okuyacak."),
+  P("**Neden Singleton:** Mevcut sistemde sipariş numaraları her açılışta 1001'den yeniden başlıyor ve siparişler kayboluyor. " +
+    "Numaraları ve kayıt dosyasını yöneten defterden iki nesne olursa numaralar çakışır, biri diğerinin kayıtlarını ezer. Bu yüzden " +
+    "defterden uygulama boyunca **yalnızca bir nesne** olmalı ve sipariş işleyici, konsol ve pencere arayüzü ona parametre zinciri " +
+    "olmadan aynı noktadan (`ornek()`) ulaşmalı. Doğrudan nesne oluşturma engellenecek; yapay zekâ asistanı ayrı iş parçacığında " +
+    "çalıştığı için tek örnek iş parçacığı güvenli biçimde oluşturulacak."),
   altBaslik("Benzer kalıplardan ayrımı"),
   madde("**Global değişken:** Tek nesneyi garanti etmez, yeniden atanabilir. Singleton ise nesne oluşturmayı sınıfın kendisinde denetler."),
-  madde("**Yalnızca statik metotlu sınıf:** Durum, tembel oluşturma ve dosyaya bağlanma gibi yaşam döngüsü yönetilemez; Singleton gerçek bir nesnedir."),
+  madde("**Yalnızca statik metotlu sınıf:** Durum, tembel oluşturma ve dosyaya bağlanma gibi yaşam döngüsünü yönetemez; Singleton gerçek bir nesnedir."),
   madde("**Factory Method / Abstract Factory:** Her çağrıda yeni nesne üretir; Singleton her çağrıda aynı nesneyi döndürür."),
-  madde("**Bağımlılık enjeksiyonu:** Tekliği dışarıdaki bir çatı sağlar; burada tekliği sınıfın kendisi garanti eder."),
-  P("**Bedeli:** Her yerden erişilebildiği için gizli bir bağımlılık oluşturur ve test yalıtımını zorlaştırır; bu yüzden testlere özel " +
-    "`_sifirla()` eklendi ve defter varsayılan olarak bellekte çalışıp dosyaya yalnızca uygulama başlarken bağlanıyor.", 40),
+  madde("**Bağımlılık enjeksiyonu:** Tekliği dışarıdaki bir çatı sağlar; Singleton'da tekliği sınıfın kendisi garanti eder."),
+  P("**Bedeli:** Her yerden erişilebildiği için gizli bir bağımlılık oluşturur ve test yalıtımını zorlaştırır; bu yüzden testler için " +
+    "tek örneği sıfırlayabilmek ve defteri varsayılan olarak bellekte çalıştırıp dosyaya yalnızca uygulama başlarken bağlamak gerekir.", 40),
 
   baslik("2. Factory (Abstract Factory) — Uyumlu Platform Aileleri"),
-  P("**Eklenen özellik:** `IPlatformFabrikasi` ile `IntelPlatformFabrikasi` ve `AmdPlatformFabrikasi` (pc_siparis/platformlar.py). " +
-    "Kasa üretilirken Intel veya AMD platformu seçiliyor; seçilen fabrika **işlemci, anakart ve bellek** parçalarını birbiriyle uyumlu bir " +
-    "aile olarak birlikte üretiyor. Böylece Intel işlemcinin AMD anakarta ya da DDR4 belleğin DDR5 yuvasına konduğu bir sistem oluşamıyor; ek RAM dekoratörü de kasanın bellek tipini sorup aynı tipte bellek ekliyor."),
-  P("**Neden Abstract Factory:** Burada tek bir ürün değil, birbiriyle tutarlı olması gereken bir **ürün ailesi** üretiliyor. İstemci " +
-    "yalnızca fabrika arayüzünü bilir; aileyi bir kez seçmek, tüm parçaların uyumlu olmasını garanti eder. Yeni bir platform eklemek " +
-    "yeni bir fabrika sınıfı yazmaktan ibarettir."),
+  P("**Eklenecek özellik:** Kasa üretilirken **Intel** veya **AMD** platformunun seçilebilmesi. Seçilen platform fabrikası " +
+    "**işlemci, anakart ve bellek** parçalarını birbiriyle uyumlu bir aile olarak birlikte üretecek; böylece Intel işlemcinin AMD " +
+    "anakarta ya da DDR4 belleğin DDR5 yuvasına konduğu bir sistem oluşamayacak. Fiyatlar seçilen platforma göre hesaplanacak; " +
+    "sonradan eklenen ek RAM de sistemin bellek tipine uyacak."),
+  P("**Neden Abstract Factory:** Burada tek bir ürün değil, birbiriyle tutarlı olması gereken bir **ürün ailesi** üretiliyor. Kasa " +
+    "yalnızca fabrika arayüzünü bilir; aileyi bir kez seçmek, tüm parçaların uyumlu olmasını garanti eder. İleride yeni bir platform " +
+    "eklemek mevcut koda dokunmadan yeni bir fabrika sınıfı yazmaktan ibaret olur."),
   altBaslik("Benzer kalıplardan ayrımı"),
   tablo([
     ["Kalıp", "Ne üretir", "Nasıl", "Projedeki yeri"],
-    ["**Factory Method**", "Tek ürün (kasa)", "Hangi sınıfın üretileceğine alt sınıf karar verir (kalıtım)", "`BilgisayarFabrikasi` (mevcut)"],
-    ["**Abstract Factory**", "İlişkili ürün ailesi", "Aile başına bir fabrika nesnesi, istemciye verilir (kompozisyon)", "`IPlatformFabrikasi` (yeni)"],
-    ["Simple Factory", "Tek ürün", "Tek fonksiyonda if/else; GoF kalıbı değil, yeni tür fonksiyonu değiştirir", "Kullanılmadı"],
-    ["Builder", "Tek karmaşık nesne", "Adım adım kurar; Abstract Factory aileyi tek seferde üretir", "Kullanılmadı"],
+    ["**Factory Method**", "Tek ürün (kasa)", "Hangi sınıfın üretileceğine alt sınıf karar verir (kalıtım)", "Kasa üretimi (mevcut)"],
+    ["**Abstract Factory**", "İlişkili ürün ailesi", "Aile başına bir fabrika nesnesi, istemciye verilir (kompozisyon)", "Platform parçaları (yeni)"],
+    ["Simple Factory", "Tek ürün", "Tek fonksiyonda if/else; GoF kalıbı değil, yeni tür fonksiyonu değiştirir", "Kullanılmayacak"],
+    ["Builder", "Tek karmaşık nesne", "Adım adım kurar; Abstract Factory aileyi tek seferde üretir", "Kullanılmayacak"],
   ], [2, 2.2, 5, 2.6]),
-  P("**Bedeli:** Aileye yeni bir parça türü (ör. ekran kartı) eklemek, arayüze ve tüm fabrikalara yeni metot eklemeyi gerektirir.", 0),
+  P("İki kalıp birlikte çalışacak: Factory Method kasayı üretecek, kasa içindeki uyumlu parça ailesini Abstract Factory'den alacak. " +
+    "**Bedeli:** Aileye yeni bir parça türü (ör. ekran kartı) eklemek, arayüze ve tüm fabrikalara yeni metot eklemeyi gerektirir.", 0),
 ];
 
 const belge = new Document({
