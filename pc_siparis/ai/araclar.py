@@ -10,11 +10,18 @@ Dil modeli bir aracı adıyla ve JSON girdisiyle "ister". Her istek bir komut
 nesnesi tarafından yürütülür; AracYurutucu komutları adlarına göre çağırır,
 hangi alıcıya (fabrika, katalog) gittiklerini bilmez. Yeni bir araç eklemek
 asistanı veya yürütücüyü değiştirmez (if/else yok).
+
+Command'ı Strategy'den ayıran yan: istek bir nesnedir ve saklanabilir. AracYurutucu
+yürüttüğü her komutu (ad, girdi, sonuç, süre) bir geçmişe yazar; arayüz bu geçmişi
+"asistanın adımları" olarak gösterir. Strategy'de ise yalnızca algoritma değişir,
+istemcinin isteği kaydedilip izlenebilir bir nesne değildir.
 """
 from __future__ import annotations
 
 import json
+import time
 from abc import ABC, abstractmethod
+from dataclasses import dataclass, replace
 from typing import Any
 
 from ..fabrika import BilgisayarFabrikasi
@@ -24,6 +31,21 @@ from .dil_modeli import AracCagrisi, AracSonucu, AracTanimi
 from decimal import Decimal
 
 from ..para import json_sayi, tl
+
+
+@dataclass(frozen=True)
+class KomutKaydi:
+    """Yürütülmüş bir komutun kaydı: hangi araç, hangi girdiyle, sonucu ne oldu."""
+
+    cagri_id: str
+    ad: str
+    girdi: dict[str, Any]
+    basarili: bool
+    ozet: str
+    sure_ms: int
+
+    def kisa_metin(self) -> str:
+        return f"{self.ad} {'✓' if self.basarili else '✗'}"
 
 
 class AracHatasi(Exception):
@@ -142,15 +164,29 @@ class OneriSunAraci(IArac):
 
 # [Command: Invoker]
 class AracYurutucu:
-    """Komutları adlarına göre çağırır; hataları modele dönecek sonuca çevirir."""
+    """Komutları adlarına göre çağırır, hataları modele dönecek sonuca çevirir ve her komutu kaydeder."""
 
     def __init__(self, araclar: list[IArac]) -> None:
         self._araclar = {a.ad: a for a in araclar}
+        self.gecmis: list[KomutKaydi] = []
 
     def tanimlar(self) -> list[AracTanimi]:
         return [a.tanim() for a in self._araclar.values()]
 
     def yurut(self, cagri: AracCagrisi) -> AracSonucu:
+        baslangic = time.perf_counter()
+        sonuc = self._calistir(cagri)
+        sure_ms = int((time.perf_counter() - baslangic) * 1000)
+        self.gecmis.append(KomutKaydi(cagri.cagri_id, cagri.ad, dict(cagri.girdi), not sonuc.hata, sonuc.icerik[:200], sure_ms))
+        return sonuc
+
+    def sonucu_duzelt(self, cagri_id: str, sonuc: AracSonucu) -> None:
+        """Komut sonrası bir denetim (ör. çıktı guardrail'i) sonucu değiştirirse geçmiş de güncellenir."""
+        for i, kayit in enumerate(self.gecmis):
+            if kayit.cagri_id == cagri_id:
+                self.gecmis[i] = replace(kayit, basarili=not sonuc.hata, ozet=sonuc.icerik[:200])
+
+    def _calistir(self, cagri: AracCagrisi) -> AracSonucu:
         arac = self._araclar.get(cagri.ad)
         if arac is None:
             return AracSonucu(cagri.cagri_id, f"Bilinmeyen araç: {cagri.ad}", hata=True)

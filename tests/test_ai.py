@@ -54,6 +54,13 @@ class CommandTestleri(unittest.TestCase):
             with self.subTest(cagri=cagri.ad):
                 self.assertTrue(self.yurutucu.yurut(cagri).hata)
 
+    def test_invoker_her_komutu_kaydeder(self):
+        self.yurutucu.yurut(AracCagrisi("1", "katalog_listele", {}))
+        self.yurutucu.yurut(AracCagrisi("2", "olmayan_arac", {}))
+        kayitlar = self.yurutucu.gecmis
+        self.assertEqual([(k.cagri_id, k.ad, k.basarili) for k in kayitlar], [("1", "katalog_listele", True), ("2", "olmayan_arac", False)])
+        self.assertGreaterEqual(kayitlar[0].sure_ms, 0)
+
     def test_strict_semalar_ek_alanlara_kapali(self):
         for tanim in self.yurutucu.tanimlar():
             self.assertFalse(tanim.girdi_semasi["additionalProperties"])
@@ -81,6 +88,20 @@ class AsistanTestleri(unittest.TestCase):
         ])
         DonanimOneriAsistani(model, fabrika=fabrika).oner("oyun")
         self.assertEqual(fabrika.son_seri_no, "STD-0001")
+
+    def test_komut_gecmisi_tum_adimlari_sirayla_kaydeder(self):
+        model = SenaryoluModel([
+            ("katalog_listele", {}),
+            ("fiyat_hesapla", {"kasa": "sunucu", "donanimlar": []}),  # hatalı komut
+            ("oneri_sun", {"kasa": "oyun", "donanimlar": ["ram", "ek_ssd"], "gerekce": "x"}),  # guardrail reddeder
+            ("oneri_sun", {"kasa": "ofis", "donanimlar": [], "gerekce": "y"}),
+        ])
+        sonuc = DonanimOneriAsistani(model).oner("bilgisayar", butce=20_000)
+        self.assertEqual([k.ad for k in sonuc.komutlar], ["katalog_listele", "fiyat_hesapla", "oneri_sun", "oneri_sun"])
+        self.assertEqual([k.basarili for k in sonuc.komutlar], [True, False, False, True])
+        self.assertIn("Öneri reddedildi", sonuc.komutlar[2].ozet)  # guardrail sonucu geçmişe işlendi
+        self.assertEqual(sonuc.komutlar[1].girdi, {"kasa": "sunucu", "donanimlar": []})
+        self.assertEqual(sonuc.adimlar_metni(), "katalog_listele ✓ → fiyat_hesapla ✗ → oneri_sun ✗ → oneri_sun ✓")
 
     def test_cikti_guardrail_butce_asimini_reddeder_ve_duzeltme_ister(self):
         model = SenaryoluModel([

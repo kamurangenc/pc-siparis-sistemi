@@ -14,7 +14,7 @@ from decimal import Decimal
 from ..fabrika import BilgisayarFabrikasi, StandartSistemFabrikasi
 from ..katalog import DonanimKatalogu
 from ..urunler import IBilgisayar
-from .araclar import AracYurutucu, FiyatHesaplaAraci, KatalogListeleAraci, OneriSunAraci
+from .araclar import AracYurutucu, KomutKaydi, FiyatHesaplaAraci, KatalogListeleAraci, OneriSunAraci
 from .dil_modeli import AracSonucu, IDilModeli, Konusma
 from .guardrail import CiktiDenetcisi, GirdiDenetcisi
 from ..para import para, tl
@@ -42,6 +42,11 @@ class OneriSonucu:
     bilgisayar: IBilgisayar
     gerekce: str
     adim_sayisi: int
+    komutlar: tuple[KomutKaydi, ...] = ()
+
+    def adimlar_metni(self) -> str:
+        """Asistanın yürüttüğü komutlar: 'katalog_listele ✓ → fiyat_hesapla ✗ → oneri_sun ✓'."""
+        return " → ".join(k.kisa_metin() for k in self.komutlar)
 
 
 class DonanimOneriAsistani:
@@ -86,12 +91,13 @@ class DonanimOneriAsistani:
                 sonuc = yurutucu.yurut(cagri)
                 if cagri.ad == OneriSunAraci.ad and not sonuc.hata:
                     sonuc = self._oneriyi_denetle(oneri_araci, sonuc, butce)
+                    yurutucu.sonucu_duzelt(cagri.cagri_id, sonuc)
                 sonuclar.append(sonuc)
             konusma.adimlar.append((yanit, sonuclar))
 
             if oneri_araci.son_oneri is not None:
                 bilgisayar, gerekce = oneri_araci.son_oneri
-                return OneriSonucu(bilgisayar, gerekce, adim)
+                return OneriSonucu(bilgisayar, gerekce, adim, tuple(yurutucu.gecmis))
 
         raise OneriHatasi(f"{self.MAKS_ADIM} adımda geçerli bir öneri üretilemedi.")
 

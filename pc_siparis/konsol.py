@@ -125,6 +125,7 @@ class KonsolUygulamasi:
             return None
         self._sistemi_goster(oneri.bilgisayar)
         self._cikti(f"Gerekçe: {oneri.gerekce}")
+        self._cikti(f"Asistanın adımları (Command geçmişi): {oneri.adimlar_metni()}")
         onay = self._secim_yap("Bu sistemi sipariş etmek ister misiniz?", {"1": "Evet", "2": "Hayır, menüye dön"})
         return oneri.bilgisayar if onay == "1" else None
 

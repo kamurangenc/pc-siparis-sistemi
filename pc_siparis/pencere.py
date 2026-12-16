@@ -483,7 +483,7 @@ class PencereUygulamasi:
             return
         self._sistemi_ayarla(veri.bilgisayar, temel=True)
         self._secimleri_isaretle()
-        self.gerekce_var.set(f"Gerekçe: {veri.gerekce}")
+        self.gerekce_var.set(f"Gerekçe: {veri.gerekce}\n\nAsistanın adımları: {veri.adimlar_metni()}")
         self._durum(f"Asistan önerisi hazır ({veri.adim_sayisi} adım, {sure:.1f} sn). İsterseniz donanım ekleyip sipariş verin.")
 
     def _sistemi_ayarla(self, bilgisayar: IBilgisayar, temel: bool = False) -> None:
