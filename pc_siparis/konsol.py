@@ -16,6 +16,7 @@ from .ai import DilModeliHatasi, DonanimOneriAsistani, IDilModeli, OneriHatasi, 
 from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, StandartSistemFabrikasi
 from .katalog import DonanimKatalogu
 from .kayit import SiparisKayitDefteri
+from .platformlar import IPlatformFabrikasi, platformlar
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi
 from .siparis import SiparisIsleyici
 from .takip import MusteriBildirimPaneli, SiparisTakipMerkezi, TeknikServisPaneli
@@ -41,7 +42,7 @@ class KonsolUygulamasi:
         self._dil_modeli = dil_modeli
         self._katalog = DonanimKatalogu()
         self._standart_fabrika = StandartSistemFabrikasi()
-        self._paket_fabrikasi = HazirPaketFabrikasi(self._standart_fabrika)
+        self._paket_fabrikasi = HazirPaketFabrikasi()  # paketler her zaman önerilen platformla gelir
         self._takip = SiparisTakipMerkezi()
         self._siparisler: list = []
         self._musteri = "Misafir"
@@ -74,12 +75,21 @@ class KonsolUygulamasi:
         self._cikti(f"\nToplam {len(self._siparisler)} sipariş verildi. İyi günler!")
 
     def _kendin_topla(self) -> IBilgisayar:
+        self._standart_fabrika.platform_sec(self._platform_sec())
         bilgisayar = self._fabrikadan_al(self._standart_fabrika, "Temel kasa seçin:")
         return self._donanim_ekle(bilgisayar)
 
     def _paket_sec(self) -> IBilgisayar:
         bilgisayar = self._fabrikadan_al(self._paket_fabrikasi, "Hazır paket seçin:")
         return self._donanim_ekle(bilgisayar)
+
+    def _platform_sec(self) -> IPlatformFabrikasi | None:
+        """Abstract Factory seçimi: işlemci, anakart ve bellek bu ailenin fabrikasından gelir."""
+        fabrikalar = platformlar()
+        secenekler = {"0": "Önerilen (ofis: Intel, oyun: AMD)"}
+        secenekler.update({kod: f.AD for kod, f in fabrikalar.items()})
+        secim = self._secim_yap("Platform seçin (işlemci + anakart + bellek uyumlu aile):", secenekler)
+        return fabrikalar.get(secim)
 
     def _fabrikadan_al(self, fabrika: BilgisayarFabrikasi, baslik: str) -> IBilgisayar:
         """Factory Method istemcisi: hangi fabrika verilirse verilsin aynı akış."""

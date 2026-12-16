@@ -98,6 +98,15 @@ class PencereTestleri(unittest.TestCase):
         self.assertIn("seçenek işaretleyin", self.uyg.durum_var.get())
         self.assertEqual(self.uyg.aciklama_var.get(), "Henüz ürün seçilmedi")
 
+    def test_platform_secimi_kasa_fiyatini_ve_parcalari_degistirir(self):
+        self.uyg.platform_sec("intel")
+        self.assertIn("(39.500 TL)", self.uyg._secenek_dugmeleri["standart"]["oyun"].cget("text"))
+        self.uyg.kaynak_sec("standart", "oyun")
+        parcalar = self.uyg._parca_listesi.get(0, "end")
+        self.assertTrue(any("Intel Core i7-14700" in p for p in parcalar))
+        self.uyg.platform_sec("")
+        self.assertIn("(40.000 TL)", self.uyg._secenek_dugmeleri["standart"]["oyun"].cget("text"))
+
     def test_fiyatlar_turkce_bicimde(self):
         secenekler = self.uyg._fabrikalar["paket"].secenekler()
         self.assertIn("(49.500 TL)", secenekler["pro"])

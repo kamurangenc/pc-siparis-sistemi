@@ -15,7 +15,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 from .dekoratorler import DonanimDecorator, EkSsdDecorator, RamYukseltmeDecorator, SiviSogutmaDecorator
-from .urunler import IBilgisayar, OfisKasasi, OyunKasasi
+from .platformlar import IPlatformFabrikasi
+from .urunler import IBilgisayar, OfisKasasi, OyunKasasi, TemelKasa
 from .para import tl
 
 
@@ -74,12 +75,15 @@ class StandartSistemFabrikasi(BilgisayarFabrikasi):
 
     if/else yerine kayıt tablosu kullanılır; yeni bir model eklemek için
     yalnızca `kasa_kaydet` çağrılması yeterlidir (Open-Closed).
+    Ürettiği kasaya seçili platform fabrikasını (Abstract Factory) verir; platform
+    seçilmemişse her kasa kendisine uygun varsayılan platformu kullanır.
     """
 
     SERI_ON_EKI = "STD"
 
-    def __init__(self) -> None:
+    def __init__(self, platform: IPlatformFabrikasi | None = None) -> None:
         super().__init__()
+        self.platform = platform
         self._modeller: dict[str, type[IBilgisayar]] = {
             "ofis": OfisKasasi,
             "oyun": OyunKasasi,
@@ -88,8 +92,16 @@ class StandartSistemFabrikasi(BilgisayarFabrikasi):
     def kasa_kaydet(self, kod: str, kasa_sinifi: type[IBilgisayar]) -> None:
         self._modeller[kod.lower()] = kasa_sinifi
 
+    def platform_sec(self, platform: IPlatformFabrikasi | None) -> None:
+        """Bundan sonra üretilecek kasaların platform ailesi (None: kasaya göre önerilen)."""
+        self.platform = platform
+
     def secenekler(self) -> dict[str, str]:
-        return {kod: f"{sinif().aciklama()} ({tl(sinif().maliyet(), 0)})" for kod, sinif in self._modeller.items()}
+        secenekler = {}
+        for kod in self._modeller:
+            pc = self.onizle(kod)
+            secenekler[kod] = f"{pc.aciklama()} ({tl(pc.maliyet(), 0)})"
+        return secenekler
 
     def bilgisayar_olustur(self, secim: str) -> IBilgisayar:
         try:
@@ -98,6 +110,8 @@ class StandartSistemFabrikasi(BilgisayarFabrikasi):
             raise ValueError(
                 f"Bilinmeyen kasa tipi: '{secim}'. Desteklenenler: {', '.join(self._modeller)}"
             ) from None
+        if issubclass(kasa_sinifi, TemelKasa):
+            return kasa_sinifi(self.platform)
         return kasa_sinifi()
 
 
@@ -135,7 +149,7 @@ class HazirPaketFabrikasi(BilgisayarFabrikasi):
     def secenekler(self) -> dict[str, str]:
         secenekler = {}
         for kod, tarif in self._paketler.items():
-            pc = self.bilgisayar_olustur(kod)
+            pc = self.onizle(kod)
             secenekler[kod] = f"{tarif.aciklama} ({tl(pc.maliyet(), 0)}): {pc.aciklama()}"
         return secenekler
 

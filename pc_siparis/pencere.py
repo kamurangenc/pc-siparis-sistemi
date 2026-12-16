@@ -23,6 +23,7 @@ from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, StandartSistemFab
 from .katalog import DonanimKatalogu
 from .kayit import SiparisKayitDefteri
 from .para import tl
+from .platformlar import platformlar
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi
 from .siparis import SiparisIsleyici
 from .takip import ISiparisGozlemcisi, SiparisDurumu, SiparisTakipMerkezi
@@ -134,7 +135,7 @@ class PencereUygulamasi:
         self._katalog = DonanimKatalogu()
         self._fabrikalar: dict[str, BilgisayarFabrikasi] = {}
         self._fabrikalar["standart"] = StandartSistemFabrikasi()
-        self._fabrikalar["paket"] = HazirPaketFabrikasi(self._fabrikalar["standart"])
+        self._fabrikalar["paket"] = HazirPaketFabrikasi()  # paketler her zaman önerilen platformla gelir
         self._takip = SiparisTakipMerkezi()
         self._temel: IBilgisayar | None = None
         self._bilgisayar: IBilgisayar | None = None
@@ -203,6 +204,7 @@ class PencereUygulamasi:
         defter = self._defter = ttk.Notebook(cerceve)
         defter.pack(fill="both", expand=True)
         self._secim_vars: dict[str, tk.StringVar] = {}
+        self._secenek_dugmeleri: dict[str, dict[str, ttk.Radiobutton]] = {}
         for tur, baslik in (("standart", "Temel Kasa"), ("paket", "Hazır Paket")):
             defter.add(self._fabrika_sekmesi(defter, tur), text=baslik)
         defter.add(self._ai_sekmesi(defter), text="AI Asistanı")
@@ -215,11 +217,36 @@ class PencereUygulamasi:
         secenekler = fabrika.secenekler()
         var = tk.StringVar(value="")  # başta hiçbir seçenek işaretli değil
         self._secim_vars[tur] = var
+        if tur == "standart":
+            self._platform_bolumu(sekme)
+        dugmeler = self._secenek_dugmeleri[tur] = {}
         for kod, aciklama in secenekler.items():
-            ttk.Radiobutton(sekme, text=aciklama, value=kod, variable=var).pack(anchor="w", pady=4)
+            dugmeler[kod] = ttk.Radiobutton(sekme, text=aciklama, value=kod, variable=var)
+            dugmeler[kod].pack(anchor="w", pady=4)
         ttk.Button(sekme, text="Seç ve Üret", style="Vurgu.TButton",
                    command=lambda: self.kaynak_sec(tur, var.get())).pack(anchor="w", pady=(12, 0))
         return sekme
+
+    def _platform_bolumu(self, sekme) -> None:
+        """Abstract Factory seçimi: kasanın işlemci, anakart ve belleği bu aileden üretilir."""
+        cerceve = ttk.LabelFrame(sekme, text="Platform (uyumlu parça ailesi)", padding=6)
+        cerceve.pack(fill="x", pady=(0, 8))
+        self.platform_var = tk.StringVar(value="")
+        secenekler = {"": "Önerilen (ofis: Intel, oyun: AMD)"}
+        secenekler.update({kod: f.AD for kod, f in platformlar().items()})
+        for kod, ad in secenekler.items():
+            ttk.Radiobutton(cerceve, text=ad, value=kod, variable=self.platform_var,
+                            command=lambda: self.platform_sec(self.platform_var.get())).pack(anchor="w")
+
+    def platform_sec(self, kod: str) -> None:
+        """Seçili platformu Factory Method fabrikasına verir; kasa fiyatları yeniden hesaplanır."""
+        self.platform_var.set(kod)
+        fabrika = self._fabrikalar["standart"]
+        fabrika.platform_sec(platformlar().get(kod))
+        for kasa_kodu, aciklama in fabrika.secenekler().items():
+            self._secenek_dugmeleri["standart"][kasa_kodu].configure(text=aciklama)
+        ad = platformlar()[kod].AD if kod else "önerilen platform"
+        self._durum(f"Platform: {ad}. Yeni üretilecek kasalar bu aileden parça alacak.")
 
     def _ai_sekmesi(self, ebeveyn) -> ttk.Frame:
         sekme = ttk.Frame(ebeveyn, padding=10)

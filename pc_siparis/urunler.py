@@ -1,7 +1,8 @@
 """Ürün / Bileşen katmanı.
 
-Factory Method  -> Product (IBilgisayar), ConcreteProduct (OfisKasasi, OyunKasasi)
-Decorator       -> Component (IBilgisayar), ConcreteComponent (OfisKasasi, OyunKasasi)
+Factory Method   -> Product (IBilgisayar), ConcreteProduct (OfisKasasi, OyunKasasi)
+Decorator        -> Component (IBilgisayar), ConcreteComponent (OfisKasasi, OyunKasasi)
+Abstract Factory -> Client (TemelKasa): işlemci, anakart ve belleği bir IPlatformFabrikasi'ndan alır
 
 IBilgisayar her iki kalıpta da ortak arayüzdür: fabrika bu tipte nesne üretir,
 dekoratörler de bu tipteki nesneleri sarmalar.
@@ -10,6 +11,14 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from decimal import Decimal
+
+from .platformlar import (
+    AmdPlatformFabrikasi,
+    IntelPlatformFabrikasi,
+    IPlatformFabrikasi,
+    Seviye,
+    uyumlulugu_dogrula,
+)
 
 
 # [Factory Method: Product] [Decorator: Component]
@@ -29,43 +38,60 @@ class IBilgisayar(ABC):
         """Sistemdeki tüm parçaların listesi."""
 
 
-# [Factory Method: ConcreteProduct] [Decorator: ConcreteComponent]
-class OfisKasasi(IBilgisayar):
-    """Ofis kullanımına yönelik temel kasa."""
+# [Abstract Factory: Client]
+class TemelKasa(IBilgisayar, ABC):
+    """Kasa = sabit parçalar (gövde, depolama, ekran kartı) + platform ailesi (işlemci, anakart, bellek).
 
-    TEMEL_FIYAT = Decimal("15000")
+    Platform parçalarını yalnızca IPlatformFabrikasi arayüzünden ister; hangi markanın
+    sınıflarının kullanıldığını bilmez. Platform verilmezse kasaya uygun varsayılan seçilir.
+    """
+
+    AD: str
+    SEVIYE: Seviye
+    SABIT_FIYAT: Decimal
+    SABIT_PARCALAR: tuple[str, ...]
+    VARSAYILAN_PLATFORM: type[IPlatformFabrikasi]
+
+    def __init__(self, platform: IPlatformFabrikasi | None = None) -> None:
+        self.platform = platform or self.VARSAYILAN_PLATFORM()
+        self.islemci = self.platform.islemci_olustur(self.SEVIYE)
+        self.anakart = self.platform.anakart_olustur(self.SEVIYE)
+        self.bellek = self.platform.bellek_olustur(self.SEVIYE)
+        uyumlulugu_dogrula(self.islemci, self.anakart, self.bellek)
 
     def aciklama(self) -> str:
-        return "Ofis Kasası"
+        return self.AD
 
     def maliyet(self) -> Decimal:
-        return self.TEMEL_FIYAT
+        return self.SABIT_FIYAT + self.islemci.fiyat + self.anakart.fiyat + self.bellek.fiyat
 
     def parca_listesi(self) -> list[str]:
         return [
-            "İşlemci: Intel Core i3",
-            "RAM: 8 GB DDR4",
-            "Depolama: 256 GB SSD",
-            "Ekran Kartı: Dahili",
+            f"Platform: {self.platform.AD}",
+            f"İşlemci: {self.islemci.ad}",
+            f"Anakart: {self.anakart.ad}",
+            f"RAM: {self.bellek.ad}",
+            *self.SABIT_PARCALAR,
         ]
 
 
 # [Factory Method: ConcreteProduct] [Decorator: ConcreteComponent]
-class OyunKasasi(IBilgisayar):
-    """Oyun kullanımına yönelik temel kasa."""
+class OfisKasasi(TemelKasa):
+    """Ofis kullanımına yönelik temel kasa (varsayılan: Intel; Intel ile 15.000 TL)."""
 
-    TEMEL_FIYAT = Decimal("40000")
+    AD = "Ofis Kasası"
+    SEVIYE = Seviye.GIRIS
+    SABIT_FIYAT = Decimal("9800")
+    SABIT_PARCALAR = ("Depolama: 256 GB SSD", "Ekran Kartı: Dahili")
+    VARSAYILAN_PLATFORM = IntelPlatformFabrikasi
 
-    def aciklama(self) -> str:
-        return "Oyun Kasası"
 
-    def maliyet(self) -> Decimal:
-        return self.TEMEL_FIYAT
+# [Factory Method: ConcreteProduct] [Decorator: ConcreteComponent]
+class OyunKasasi(TemelKasa):
+    """Oyun kullanımına yönelik temel kasa (varsayılan: AMD; AMD ile 40.000 TL)."""
 
-    def parca_listesi(self) -> list[str]:
-        return [
-            "İşlemci: AMD Ryzen 7",
-            "RAM: 16 GB DDR5",
-            "Depolama: 1 TB NVMe SSD",
-            "Ekran Kartı: RTX 4070",
-        ]
+    AD = "Oyun Kasası"
+    SEVIYE = Seviye.PERFORMANS
+    SABIT_FIYAT = Decimal("20000")
+    SABIT_PARCALAR = ("Depolama: 1 TB NVMe SSD", "Ekran Kartı: RTX 4070")
+    VARSAYILAN_PLATFORM = AmdPlatformFabrikasi

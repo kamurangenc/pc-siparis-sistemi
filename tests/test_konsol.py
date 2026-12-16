@@ -26,8 +26,8 @@ def calistir(girdiler, **kwargs):
 
 class KonsolTestleri(unittest.TestCase):
     def test_kendin_topla_havale_ile_siparis(self):
-        # ad, menü=1, kasa=oyun, donanım=1(ram), bitti, ödeme=havale, çıkış
-        uyg, cikti, paneller = calistir(["Ali", "1", "oyun", "1", "0", "1", "0"])
+        # ad, menü=1, platform=0(önerilen), kasa=oyun, donanım=1(ram), bitti, ödeme=havale, çıkış
+        uyg, cikti, paneller = calistir(["Ali", "1", "0", "oyun", "1", "0", "1", "0"])
         self.assertEqual(len(uyg._siparisler), 1)
         self.assertEqual(uyg._siparisler[0].odeme.odenen_tutar, Decimal("40375.00"))
         self.assertIn("Kargoya verildi", paneller)
@@ -44,6 +44,13 @@ class KonsolTestleri(unittest.TestCase):
         self.assertIn("Gerekçe:", cikti)
         self.assertEqual(len(uyg._siparisler), 1)
         self.assertLessEqual(uyg._siparisler[0].odeme.liste_fiyati, 60_000)
+
+    def test_platform_secimi_parcalari_ve_fiyati_belirler(self):
+        # Intel platformlu oyun kasası: 39.500 TL, havale %5 → 37.525 TL
+        uyg, cikti, _ = calistir(["Ali", "1", "intel", "oyun", "0", "1", "0"])
+        self.assertIn("Intel Core i7-14700", cikti)
+        self.assertIn("Z790 (LGA1700, DDR4)", cikti)
+        self.assertEqual(uyg._siparisler[0].odeme.odenen_tutar, Decimal("37525.00"))
 
     def test_gecersiz_secim_tekrar_sorulur(self):
         _, cikti, _ = calistir(["Ali", "9", "0"])
