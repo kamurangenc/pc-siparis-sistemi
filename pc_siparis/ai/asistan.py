@@ -9,6 +9,7 @@ değişmeden çalışır.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from ..fabrika import BilgisayarFabrikasi, StandartSistemFabrikasi
 from ..katalog import DonanimKatalogu
@@ -16,7 +17,7 @@ from ..urunler import IBilgisayar
 from .araclar import AracYurutucu, FiyatHesaplaAraci, KatalogListeleAraci, OneriSunAraci
 from .dil_modeli import AracSonucu, IDilModeli, Konusma
 from .guardrail import CiktiDenetcisi, GirdiDenetcisi
-from ..para import tl
+from ..para import para, tl
 
 SISTEM_TALIMATI = """\
 Sen bir bilgisayar mağazasının donanım danışmanısın. Müşterinin ihtiyacına ve bütçesine \
@@ -58,7 +59,8 @@ class DonanimOneriAsistani:
         self._girdi_denetcisi = GirdiDenetcisi()
         self._cikti_denetcisi = CiktiDenetcisi()
 
-    def oner(self, istek: str, butce: float | None = None) -> OneriSonucu:
+    def oner(self, istek: str, butce: Decimal | int | None = None) -> OneriSonucu:
+        butce = para(butce) if butce is not None else None
         denetim = self._girdi_denetcisi.denetle(istek, butce)
         if not denetim.gecti:
             raise OneriHatasi(denetim.neden)
@@ -93,7 +95,7 @@ class DonanimOneriAsistani:
 
         raise OneriHatasi(f"{self.MAKS_ADIM} adımda geçerli bir öneri üretilemedi.")
 
-    def _oneriyi_denetle(self, oneri_araci: OneriSunAraci, sonuc: AracSonucu, butce: float | None) -> AracSonucu:
+    def _oneriyi_denetle(self, oneri_araci: OneriSunAraci, sonuc: AracSonucu, butce: Decimal | None) -> AracSonucu:
         """Çıktı guardrail'i: geçmezse öneri silinir, model düzeltmeye yönlendirilir."""
         bilgisayar, _ = oneri_araci.son_oneri
         denetim = self._cikti_denetcisi.denetle(bilgisayar, butce)

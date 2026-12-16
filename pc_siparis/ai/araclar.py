@@ -21,7 +21,9 @@ from ..fabrika import BilgisayarFabrikasi
 from ..katalog import DonanimKatalogu
 from ..urunler import IBilgisayar
 from .dil_modeli import AracCagrisi, AracSonucu, AracTanimi
-from ..para import tl
+from decimal import Decimal
+
+from ..para import json_sayi, tl
 
 
 class AracHatasi(Exception):
@@ -82,8 +84,8 @@ class KatalogListeleAraci(IArac):
         kasalar = {}
         for kod in self._fabrika.secenekler():
             pc = self._fabrika.onizle(kod)
-            kasalar[kod] = {"ad": pc.aciklama(), "fiyat_tl": pc.maliyet(), "parcalar": pc.parca_listesi()}
-        donanimlar = {d.kod: {"ad": d.aciklama, "fiyat_tl": d.fiyat, "parca": d.parca} for d in self._katalog.tum_bilgiler()}
+            kasalar[kod] = {"ad": pc.aciklama(), "fiyat_tl": json_sayi(pc.maliyet()), "parcalar": pc.parca_listesi()}
+        donanimlar = {d.kod: {"ad": d.aciklama, "fiyat_tl": json_sayi(d.fiyat), "parca": d.parca} for d in self._katalog.tum_bilgiler()}
         return json.dumps({"kasalar": kasalar, "donanimlar": donanimlar}, ensure_ascii=False)
 
 
@@ -98,14 +100,14 @@ class FiyatHesaplaAraci(IArac):
         "additionalProperties": False,
     }
 
-    def __init__(self, fabrika: BilgisayarFabrikasi, katalog: DonanimKatalogu, butce: float | None = None) -> None:
+    def __init__(self, fabrika: BilgisayarFabrikasi, katalog: DonanimKatalogu, butce: Decimal | None = None) -> None:
         self._fabrika, self._katalog, self._butce = fabrika, katalog, butce
 
     def calistir(self, girdi: dict[str, Any]) -> str:
         pc = _sistem_kur(self._fabrika, self._katalog, girdi["kasa"], girdi["donanimlar"])
-        sonuc = {"aciklama": pc.aciklama(), "toplam_tl": pc.maliyet(), "parcalar": pc.parca_listesi()}
+        sonuc = {"aciklama": pc.aciklama(), "toplam_tl": json_sayi(pc.maliyet()), "parcalar": pc.parca_listesi()}
         if self._butce is not None:
-            sonuc["butce_tl"] = self._butce
+            sonuc["butce_tl"] = json_sayi(self._butce)
             sonuc["butceye_uygun"] = pc.maliyet() <= self._butce
             if pc.maliyet() > self._butce:
                 raise AracHatasi(f"Toplam {tl(pc.maliyet(), 0)}, bütçe ({tl(self._butce, 0)}) aşılıyor.")
@@ -135,7 +137,7 @@ class OneriSunAraci(IArac):
     def calistir(self, girdi: dict[str, Any]) -> str:
         pc = _sistem_kur(self._fabrika, self._katalog, girdi["kasa"], girdi["donanimlar"], uretim=True)
         self.son_oneri = (pc, girdi["gerekce"])
-        return json.dumps({"durum": "kaydedildi", "toplam_tl": pc.maliyet()}, ensure_ascii=False)
+        return json.dumps({"durum": "kaydedildi", "toplam_tl": json_sayi(pc.maliyet())}, ensure_ascii=False)
 
 
 # [Command: Invoker]

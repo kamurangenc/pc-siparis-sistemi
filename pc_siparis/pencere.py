@@ -13,6 +13,7 @@ from __future__ import annotations
 import queue
 import threading
 import time
+from decimal import Decimal
 import tkinter as tk
 from tkinter import ttk
 from typing import Callable
@@ -366,7 +367,7 @@ class PencereUygulamasi:
         self._durum(f"Sipariş #{siparis.siparis_no} alındı — {o.yontem}: {tl(o.odenen_tutar)} ({o.aciklama}). "
                     "Aşamalar takip panelinde.")
 
-    def ai_oneri_al(self, istek: str, butce: float | None) -> None:
+    def ai_oneri_al(self, istek: str, butce: Decimal | int | None) -> None:
         if self._dil_modeli is None:
             self._dil_modeli, aciklama = varsayilan_dil_modeli()
             self.model_var.set(aciklama)
@@ -434,7 +435,7 @@ class PencereUygulamasi:
 
     def _ai_dugmesine_basildi(self) -> None:
         metin = self.butce_var.get().strip().replace(".", "").replace(",", "")
-        butce = float(metin) if metin.isdigit() else None
+        butce = Decimal(metin) if metin.isdigit() else None
         self.ai_oneri_al(self._istek_metni.get("1.0", "end").strip(), butce)
 
     def _kuyrugu_isle(self) -> None:

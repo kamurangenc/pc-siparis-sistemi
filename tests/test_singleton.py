@@ -1,5 +1,6 @@
 """Singleton (SiparisKayitDefteri) testleri — 1. kapsam değişikliği."""
 import json
+from decimal import Decimal
 import tempfile
 import threading
 import unittest
@@ -74,7 +75,7 @@ class SingletonTemelTestleri(unittest.TestCase):
         self.assertEqual(s2.siparis_no, s1.siparis_no + 1)
         kayitlar = SiparisKayitDefteri.ornek().tum_siparisler()
         self.assertEqual([k.musteri for k in kayitlar], ["Ayşe", "Ali"])
-        self.assertEqual(SiparisKayitDefteri.ornek().toplam_ciro(), round((15_000 + 40_000) * 0.95, 2))
+        self.assertEqual(SiparisKayitDefteri.ornek().toplam_ciro(), Decimal("52250.00"))
 
     def test_bos_musteri_adi_misafir_olur(self):
         siparis_ver(OfisKasasi(), "   ")
@@ -109,6 +110,16 @@ class SingletonKaliciligiTestleri(unittest.TestCase):
         veri = json.loads(self.dosya.read_text(encoding="utf-8"))
         self.assertEqual(veri["son_numara"], 1001)
         self.assertEqual(veri["siparisler"][0]["musteri"], "Ayşe")
+        self.assertEqual(veri["siparisler"][0]["odenen_tutar"], "14250.00")  # metin: kuruş kaybı olmaz
+
+    def test_yeniden_yuklenen_tutarlar_decimal_kalir(self):
+        SiparisKayitDefteri.ornek().dosyaya_bagla(self.dosya)
+        siparis_ver(OfisKasasi())
+        SiparisKayitDefteri._sifirla()
+        defter = SiparisKayitDefteri.ornek()
+        defter.dosyaya_bagla(self.dosya)
+        self.assertEqual(defter.tum_siparisler()[0].odenen_tutar, Decimal("14250.00"))
+        self.assertIsInstance(defter.toplam_ciro(), Decimal)
 
     def test_bozuk_dosya_kenara_alinir_ve_defter_bos_baslar(self):
         self.dosya.write_text("{bozuk json", encoding="utf-8")

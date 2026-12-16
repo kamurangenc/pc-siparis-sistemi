@@ -9,6 +9,7 @@ dekoratörler de bu tipteki nesneleri sarmalar.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from decimal import Decimal
 
 
 # [Factory Method: Product] [Decorator: Component]
@@ -20,7 +21,7 @@ class IBilgisayar(ABC):
         """Kısa, okunabilir ürün açıklaması."""
 
     @abstractmethod
-    def maliyet(self) -> float:
+    def maliyet(self) -> Decimal:
         """Toplam fiyat (TL)."""
 
     @abstractmethod
@@ -32,12 +33,12 @@ class IBilgisayar(ABC):
 class OfisKasasi(IBilgisayar):
     """Ofis kullanımına yönelik temel kasa."""
 
-    TEMEL_FIYAT = 15_000.0
+    TEMEL_FIYAT = Decimal("15000")
 
     def aciklama(self) -> str:
         return "Ofis Kasası"
 
-    def maliyet(self) -> float:
+    def maliyet(self) -> Decimal:
         return self.TEMEL_FIYAT
 
     def parca_listesi(self) -> list[str]:
@@ -53,12 +54,12 @@ class OfisKasasi(IBilgisayar):
 class OyunKasasi(IBilgisayar):
     """Oyun kullanımına yönelik temel kasa."""
 
-    TEMEL_FIYAT = 40_000.0
+    TEMEL_FIYAT = Decimal("40000")
 
     def aciklama(self) -> str:
         return "Oyun Kasası"
 
-    def maliyet(self) -> float:
+    def maliyet(self) -> Decimal:
         return self.TEMEL_FIYAT
 
     def parca_listesi(self) -> list[str]:

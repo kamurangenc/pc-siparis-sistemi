@@ -9,6 +9,7 @@ Arayüz kalıpların istemcisidir; somut sınıfları değil soyutlamaları kull
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Callable
 
 from .ai import DilModeliHatasi, DonanimOneriAsistani, IDilModeli, OneriHatasi, varsayilan_dil_modeli
@@ -102,7 +103,7 @@ class KonsolUygulamasi:
         model = self._dil_modeli_sec()
         istek = self._sor("İhtiyacınızı anlatın (ör. 'video kurgu ve oyun, sessiz olsun'): ")
         butce_metni = self._sor("Bütçeniz (TL, boş bırakılabilir): ").strip().replace(".", "").replace(",", "")
-        butce = float(butce_metni) if butce_metni.isdigit() else None
+        butce = Decimal(butce_metni) if butce_metni.isdigit() else None
         self._cikti("Asistan düşünüyor...")
         try:
             oneri = DonanimOneriAsistani(model, self._standart_fabrika, self._katalog).oner(istek, butce)

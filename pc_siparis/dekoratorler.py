@@ -11,6 +11,7 @@ kendi katkısını ekler. Böylece her kombinasyon için alt sınıf açmaya ger
 from __future__ import annotations
 
 from abc import ABC
+from decimal import Decimal
 
 from .urunler import IBilgisayar
 
@@ -24,7 +25,7 @@ class DonanimDecorator(IBilgisayar, ABC):
     """
 
     EK_ACIKLAMA: str = ""
-    EK_FIYAT: float = 0.0
+    EK_FIYAT: Decimal = Decimal("0")
     EK_PARCA: str = ""
 
     def __init__(self, bilgisayar: IBilgisayar) -> None:
@@ -33,7 +34,7 @@ class DonanimDecorator(IBilgisayar, ABC):
     def aciklama(self) -> str:
         return f"{self._bilgisayar.aciklama()} + {self.EK_ACIKLAMA}"
 
-    def maliyet(self) -> float:
+    def maliyet(self) -> Decimal:
         return self._bilgisayar.maliyet() + self.EK_FIYAT
 
     def parca_listesi(self) -> list[str]:
@@ -43,19 +44,19 @@ class DonanimDecorator(IBilgisayar, ABC):
 # [Decorator: ConcreteDecorator]
 class RamYukseltmeDecorator(DonanimDecorator):
     EK_ACIKLAMA = "16 GB Ek RAM"
-    EK_FIYAT = 2_500.0
+    EK_FIYAT = Decimal("2500")
     EK_PARCA = "Ek RAM: 16 GB DDR5"
 
 
 # [Decorator: ConcreteDecorator]
 class SiviSogutmaDecorator(DonanimDecorator):
     EK_ACIKLAMA = "Sıvı Soğutma"
-    EK_FIYAT = 4_000.0
+    EK_FIYAT = Decimal("4000")
     EK_PARCA = "Soğutma: 240 mm AIO Sıvı Soğutma"
 
 
 # [Decorator: ConcreteDecorator]
 class EkSsdDecorator(DonanimDecorator):
     EK_ACIKLAMA = "1 TB Ek SSD"
-    EK_FIYAT = 3_000.0
+    EK_FIYAT = Decimal("3000")
     EK_PARCA = "Ek Depolama: 1 TB NVMe SSD"

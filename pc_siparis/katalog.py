@@ -6,6 +6,7 @@ Yeni bir donanım için DonanimDecorator alt sınıfı yazıp `kaydet` çağırm
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from .dekoratorler import DonanimDecorator, EkSsdDecorator, RamYukseltmeDecorator, SiviSogutmaDecorator
 from .urunler import IBilgisayar
@@ -15,7 +16,7 @@ from .urunler import IBilgisayar
 class DonanimBilgisi:
     kod: str
     aciklama: str
-    fiyat: float
+    fiyat: Decimal
     parca: str
 
 

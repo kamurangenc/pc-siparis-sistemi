@@ -10,6 +10,7 @@ Girdi denetimi : boş/aşırı uzun istekleri ve bilinen prompt-injection
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from ..urunler import IBilgisayar
 from ..para import tl
@@ -31,7 +32,7 @@ class GirdiDenetcisi:
         "talimatları yok say", "you are now", "developer mode",
     )
 
-    def denetle(self, istek: str, butce: float | None) -> DenetimSonucu:
+    def denetle(self, istek: str, butce: Decimal | None) -> DenetimSonucu:
         metin = istek.strip()
         if not metin:
             return DenetimSonucu(False, "İstek boş olamaz.")
@@ -46,7 +47,7 @@ class GirdiDenetcisi:
 
 
 class CiktiDenetcisi:
-    def denetle(self, bilgisayar: IBilgisayar, butce: float | None) -> DenetimSonucu:
+    def denetle(self, bilgisayar: IBilgisayar, butce: Decimal | None) -> DenetimSonucu:
         if butce is not None and bilgisayar.maliyet() > butce:
             return DenetimSonucu(
                 False, f"Önerilen sistem {tl(bilgisayar.maliyet(), 0)}; bütçe {tl(butce, 0)}. Daha uygun bir kombinasyon öner."

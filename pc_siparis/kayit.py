@@ -18,8 +18,11 @@ import os
 import threading
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from .para import yuvarla
 
 if TYPE_CHECKING:
     from .siparis import Siparis
@@ -38,8 +41,8 @@ class SiparisKaydi:
     urun: str
     parcalar: tuple[str, ...]
     odeme_yontemi: str
-    liste_fiyati: float
-    odenen_tutar: float
+    liste_fiyati: Decimal
+    odenen_tutar: Decimal
     odeme_aciklamasi: str
 
 
@@ -94,9 +97,9 @@ class SiparisKayitDefteri:
                 return
             try:
                 veri = json.loads(self._dosya.read_text(encoding="utf-8"))
-                self._kayitlar = [SiparisKaydi(**{**k, "parcalar": tuple(k["parcalar"])}) for k in veri["siparisler"]]
+                self._kayitlar = [self._kayit_oku(k) for k in veri["siparisler"]]
                 self._son_numara = max(veri.get("son_numara", 0), self.ILK_NUMARA - 1)
-            except (json.JSONDecodeError, KeyError, TypeError):
+            except (json.JSONDecodeError, KeyError, TypeError, ArithmeticError):
                 # Bozuk dosyayı silmeden kenara al; defter boş başlar.
                 self._dosya.replace(self._dosya.with_suffix(".bozuk.json"))
                 self._kayitlar, self._son_numara = [], self.ILK_NUMARA - 1
@@ -110,9 +113,22 @@ class SiparisKayitDefteri:
             return
         self._dosya.parent.mkdir(parents=True, exist_ok=True)
         gecici = self._dosya.with_suffix(".tmp")
-        veri = {"son_numara": self._son_numara, "siparisler": [asdict(k) for k in self._kayitlar]}
+        veri = {"son_numara": self._son_numara, "siparisler": [self._kayit_yaz(k) for k in self._kayitlar]}
         gecici.write_text(json.dumps(veri, ensure_ascii=False, indent=2), encoding="utf-8")
         gecici.replace(self._dosya)  # yarım yazılmış dosya kalmasın
+
+    @staticmethod
+    def _kayit_yaz(kayit: SiparisKaydi) -> dict:
+        """Tutarlar metin olarak yazılır; JSON'un ondalık sayısı kuruş hassasiyetini bozmasın."""
+        veri = asdict(kayit)
+        veri["liste_fiyati"], veri["odenen_tutar"] = str(kayit.liste_fiyati), str(kayit.odenen_tutar)
+        return veri
+
+    @staticmethod
+    def _kayit_oku(veri: dict) -> SiparisKaydi:
+        return SiparisKaydi(**{**veri, "parcalar": tuple(veri["parcalar"]),
+                               # Eski sürüm dosyalarında tutarlar float olarak yazılmıştı; o da kuruşa çevrilir.
+                               "liste_fiyati": yuvarla(veri["liste_fiyati"]), "odenen_tutar": yuvarla(veri["odenen_tutar"])})
 
     # ------------------------------------------------------------- işlemler
 
@@ -145,9 +161,9 @@ class SiparisKayitDefteri:
         with self._kilit:
             return list(self._kayitlar)
 
-    def toplam_ciro(self) -> float:
+    def toplam_ciro(self) -> Decimal:
         with self._kilit:
-            return round(sum(k.odenen_tutar for k in self._kayitlar), 2)
+            return sum((k.odenen_tutar for k in self._kayitlar), Decimal("0"))
 
     def __len__(self) -> int:
         with self._kilit:

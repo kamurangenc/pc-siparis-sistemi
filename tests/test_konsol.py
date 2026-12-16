@@ -1,5 +1,6 @@
 """Konsol arayüzü uçtan uca testleri (girdi/çıktı enjekte edilerek)."""
 import io
+from decimal import Decimal
 import unittest
 from contextlib import redirect_stdout
 
@@ -28,12 +29,12 @@ class KonsolTestleri(unittest.TestCase):
         # ad, menü=1, kasa=oyun, donanım=1(ram), bitti, ödeme=havale, çıkış
         uyg, cikti, paneller = calistir(["Ali", "1", "oyun", "1", "0", "1", "0"])
         self.assertEqual(len(uyg._siparisler), 1)
-        self.assertEqual(uyg._siparisler[0].odeme.odenen_tutar, round(42_500 * 0.95, 2))
+        self.assertEqual(uyg._siparisler[0].odeme.odenen_tutar, Decimal("40375.00"))
         self.assertIn("Kargoya verildi", paneller)
 
     def test_hazir_paket_kredi_karti_taksit(self):
         uyg, _, _ = calistir(["Ayşe", "2", "ogrenci", "0", "2", "6", "0"])
-        self.assertEqual(uyg._siparisler[0].odeme.odenen_tutar, 18_000 * 1.10)
+        self.assertEqual(uyg._siparisler[0].odeme.odenen_tutar, Decimal("19800.00"))
 
     def test_ai_onerisi_onaylanip_siparis_edilir(self):
         uyg, cikti, _ = calistir(
