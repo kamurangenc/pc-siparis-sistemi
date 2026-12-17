@@ -65,7 +65,9 @@ const icerik = [
 
   P("Projeyi listedeki kalıplardan **Singleton** ve **Factory** (Abstract Factory biçiminde) ile genişletmeyi seçtim. " +
     "**Command** ve **Adapter** projede yapay zekâ asistanı için zaten kullanıldığından, projeye yeni bir yetenek kazandıracak ve " +
-    "henüz karşılanmamış iki ihtiyacı çözecek kalıpları tercih ettim. Her iki özellik de mevcut sınıflara en az dokunarak, yeni sınıflarla eklenecek."),
+    "henüz karşılanmamış iki ihtiyacı çözecek kalıpları tercih ettim. " +
+    "Factory ailesinden projede yalnızca tek ürün üreten **Factory Method** vardı; bu değişiklikte ilişkili ürün ailesini birlikte üreten " +
+    "**Abstract Factory** eklenecek. Her iki özellik de mevcut sınıflara en az dokunarak, yeni sınıflarla eklenecek."),
 
   baslik("1. Singleton — Sipariş Kayıt Defteri"),
   P("**Eklenecek özellik:** Siparişlerin uygulama kapansa da saklanması ve sipariş numaralarının oturumlar boyunca benzersiz verilmesi. " +
