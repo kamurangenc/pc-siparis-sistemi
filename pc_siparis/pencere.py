@@ -7,6 +7,7 @@ Konsol arayüzüyle aynı soyutlamaları kullanır; çekirdek sınıflarda deği
   - ödeme IOdemeStratejisi olarak seçilir (Strategy),
   - sipariş aşamalarını pencere gözlemcileri gösterir (Observer, pencere_gozlemcileri.py),
   - sipariş geçmişi tek kayıt defterinden okunur (Singleton, pencere_gecmis.py),
+  - birden çok sistem tek ağaçta toplanıp sipariş edilir (Composite, pencere_toplu.py),
   - AI sekmesi DonanimOneriAsistani'nı kullanır (Adapter, Command, Tool Use, Guardrail; pencere_ai.py).
 """
 from __future__ import annotations
@@ -29,8 +30,10 @@ from .pencere_gozlemcileri import (
     SiraliGosterimGozlemcisi,
 )
 from .pencere_stil import RENK_ARKA, RENK_HATA, RENK_PASIF, RENK_VURGU, YAZI, YAZI_BASLIK, YAZI_KALIN, YAZI_KUCUK, stil_kur
+from .pencere_toplu import TopluSiparisPenceresi
 from .platformlar import platformlar
 from .siparis import SiparisIsleyici
+from .siparis_kalemi import ISiparisKalemi
 from .takip import SiparisDurumu, SiparisTakipMerkezi
 from .urunler import IBilgisayar
 
@@ -71,6 +74,7 @@ class PencereUygulamasi:
         self._bilgisayar: IBilgisayar | None = None
         self.siparisler: list = []
         self._gecmis: SiparisGecmisiPenceresi | None = None
+        self._toplu: TopluSiparisPenceresi | None = None
         self._secim_vars: dict[str, tk.StringVar] = {}
         self._secenek_dugmeleri: dict[str, dict[str, ttk.Radiobutton]] = {}
 
@@ -182,6 +186,7 @@ class PencereUygulamasi:
         self.odenecek_var = tk.StringVar(value="")
         ttk.Label(odeme, textvariable=self.odenecek_var, font=YAZI_KALIN).pack(anchor="w", pady=6)
         ttk.Button(odeme, text="Siparişi Tamamla", style="Vurgu.TButton", command=self.siparisi_tamamla).pack(fill="x")
+        ttk.Button(odeme, text="Toplu Sipariş (birden çok sistem)", command=self.toplu_siparis_ac).pack(fill="x", pady=(6, 0))
         return cerceve
 
     def _takip_sutunu(self, ebeveyn) -> ttk.Frame:
@@ -256,12 +261,17 @@ class PencereUygulamasi:
     def siparisi_tamamla(self) -> None:
         if self._bilgisayar is None:
             return self._durum("Sipariş için önce bir sistem seçin.", hata=True)
+        self.siparis_ver(self._bilgisayar)
+
+    def siparis_ver(self, kalem: ISiparisKalemi) -> bool:
+        """Tek bilgisayar ya da sistem grubu aynı akışla sipariş edilir (Composite)."""
         if not self.ad_var.get().strip():
             self._ad_girdisi.configure(bg="#FDECEA")
             self._ad_girdisi.focus_set()
-            return self._durum("Sipariş için sağ üstteki alana müşteri adını yazın.", hata=True)
+            self._durum("Sipariş için sağ üstteki alana müşteri adını yazın.", hata=True)
+            return False
         isleyici = SiparisIsleyici(self.odeme_stratejisi(), self._takip)
-        siparis = isleyici.siparisi_tamamla(self._bilgisayar, self.ad_var.get())
+        siparis = isleyici.siparisi_tamamla(kalem, self.ad_var.get())
         isleyici.montaj_surecini_yurut(siparis)
         self.siparisler.append(siparis)
         self._sayaci_guncelle()
@@ -270,6 +280,14 @@ class PencereUygulamasi:
         o = siparis.odeme
         self._durum(f"Sipariş #{siparis.siparis_no} alındı — {o.yontem}: {tl(o.odenen_tutar)} ({o.aciklama}). "
                     "Aşamalar takip panelinde.")
+        return True
+
+    def toplu_siparis_ac(self) -> TopluSiparisPenceresi:
+        if self._toplu is not None and self._toplu.acik_mi():
+            self._toplu.one_getir()
+        else:
+            self._toplu = TopluSiparisPenceresi(self.kok, lambda: self._bilgisayar, self.siparis_ver)
+        return self._toplu
 
     def ai_oneri_al(self, istek: str, butce) -> None:
         self.ai_sekmesi.oneri_al(istek, butce)

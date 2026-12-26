@@ -8,6 +8,8 @@ Zorunlu GoF kalıpları:
 1. kapsam değişikliği:
     - Singleton      (yaratımsal) : kayit.py
     - Abstract Factory (yaratımsal): platformlar.py
+2. kapsam değişikliği:
+    - Composite      (yapısal)    : siparis_kalemi.py
 AI asistanında ek kalıplar (ai/ paketi):
     - Adapter (yapısal), Command (davranışsal)
     - LLM kalıpları: Tool Use, Guardrail
@@ -18,6 +20,7 @@ from .katalog import DonanimBilgisi, DonanimKatalogu
 from .kayit import SiparisKaydi, SiparisKayitDefteri
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi, OdemeSonucu
 from .siparis import Siparis, SiparisIsleyici
+from .siparis_kalemi import GrupSatiri, ISiparisKalemi, SistemGrubu
 from .takip import (
     ISiparisGozlemcisi,
     MusteriBildirimPaneli,
@@ -44,6 +47,7 @@ __all__ = [
     "SiparisKayitDefteri", "SiparisKaydi",
     "IOdemeStratejisi", "HavaleOdemeStratejisi", "KrediKartiOdemeStratejisi", "OdemeSonucu",
     "SiparisIsleyici", "Siparis",
+    "ISiparisKalemi", "SistemGrubu", "GrupSatiri",
     "SiparisTakipMerkezi", "ISiparisGozlemcisi", "MusteriBildirimPaneli", "TeknikServisPaneli",
     "SiparisDurumu",
 ]

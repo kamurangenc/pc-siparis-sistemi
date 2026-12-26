@@ -3,7 +3,8 @@
 SiparisIsleyici; ödemeyi kendisine verilen IOdemeStratejisi'ne devreder
 (Strategy) ve aşama değişikliklerini SiparisTakipMerkezi üzerinden yayınlar
 (Observer). Sipariş numarasını ve kaydı tek SiparisKayitDefteri'nden alır (Singleton).
-Hangi kasa/donanım olduğunu bilmez; yalnızca IBilgisayar ile çalışır.
+Hangi kasa/donanım olduğunu, tek bilgisayar mı grup mu geldiğini bilmez; yalnızca
+ISiparisKalemi ile çalışır (Composite istemcisi).
 """
 from __future__ import annotations
 
@@ -11,8 +12,8 @@ from dataclasses import dataclass
 
 from .kayit import SiparisKayitDefteri
 from .odeme import IOdemeStratejisi, OdemeSonucu
+from .siparis_kalemi import ISiparisKalemi
 from .takip import SiparisDurumu, SiparisTakipMerkezi
-from .urunler import IBilgisayar
 from .para import tl
 
 
@@ -26,7 +27,7 @@ class Siparis:
     odeme: OdemeSonucu
 
 
-# [Strategy: Context]
+# [Strategy: Context] [Composite: Client]
 class SiparisIsleyici:
     """Siparişi tamamlar: ödeme (Strategy) + aşama bildirimleri (Observer)."""
 
@@ -38,15 +39,17 @@ class SiparisIsleyici:
         """Strateji çalışma anında değiştirilebilir."""
         self._odeme_stratejisi = strateji
 
-    def siparisi_tamamla(self, bilgisayar: IBilgisayar, musteri: str = "Misafir") -> Siparis:
+    def siparisi_tamamla(self, kalem: ISiparisKalemi, musteri: str = "Misafir") -> Siparis:
+        if kalem.sistem_sayisi() == 0:
+            raise ValueError("Boş bir grup sipariş edilemez.")
         # Singleton: numara ve kayıt, uygulamadaki tek defterden gelir.
         defter = SiparisKayitDefteri.ornek()
         siparis_no = defter.yeni_numara()
-        odeme = self._odeme_stratejisi.ode(bilgisayar.maliyet())
+        odeme = self._odeme_stratejisi.ode(kalem.maliyet())
         siparis = Siparis(
             siparis_no=siparis_no,
-            urun_aciklamasi=bilgisayar.aciklama(),
-            parcalar=tuple(bilgisayar.parca_listesi()),
+            urun_aciklamasi=kalem.aciklama(),
+            parcalar=tuple(kalem.parca_listesi()),
             odeme=odeme,
         )
         defter.kaydet(siparis, musteri)

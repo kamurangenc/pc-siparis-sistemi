@@ -4,6 +4,7 @@ Arayüz kalıpların istemcisidir; somut sınıfları değil soyutlamaları kull
   - Ürünü her zaman bir BilgisayarFabrikasi'ndan alır (standart ya da hazır paket),
   - donanımları DonanimKatalogu üzerinden (Decorator) ekler,
   - ödeme yöntemini IOdemeStratejisi olarak seçip SiparisIsleyici'ye verir,
+  - birden çok sistemi SistemGrubu ağacında toplayıp tek kalem gibi sipariş eder (Composite),
   - sipariş aşamalarını Observer panelleri ekrana basar.
 `girdi` ve `cikti` dışarıdan verilebildiği için arayüz otomatik test edilebilir.
 """
@@ -19,6 +20,7 @@ from .kayit import SiparisKayitDefteri
 from .platformlar import IPlatformFabrikasi, platformlar
 from .odeme import ODEME_YONTEMLERI, TAKSIT_SECENEKLERI, IOdemeStratejisi, odeme_stratejisi_olustur, taksit_aciklamasi
 from .siparis import SiparisIsleyici
+from .siparis_kalemi import ISiparisKalemi, SistemGrubu
 from .takip import MusteriBildirimPaneli, SiparisTakipMerkezi, TeknikServisPaneli
 from .urunler import IBilgisayar
 from .para import tl
@@ -58,6 +60,7 @@ class KonsolUygulamasi:
                 "2": ("Hazır paketlerden seçmek istiyorum", self._paket_sec),
                 "3": ("AI asistanından öneri almak istiyorum", self._ai_onerisi),
                 "4": ("Sipariş geçmişini görmek istiyorum", self._gecmisi_goster),
+                "5": ("Toplu sipariş vermek istiyorum (birden çok sistem)", self._toplu_siparis),
                 "0": ("Çıkış", None),
             }
             while True:
@@ -65,9 +68,9 @@ class KonsolUygulamasi:
                 islem = menu[secim][1]
                 if islem is None:
                     break
-                bilgisayar = islem()
-                if bilgisayar is not None:
-                    self._siparis_ver(bilgisayar)
+                kalem = islem()
+                if kalem is not None:
+                    self._siparis_ver(kalem)
         except _Cikis:
             pass
         self._cikti(f"\nToplam {len(self._siparisler)} sipariş verildi. İyi günler!")
@@ -80,6 +83,36 @@ class KonsolUygulamasi:
     def _paket_sec(self) -> IBilgisayar:
         bilgisayar = self._fabrikadan_al(self._paket_fabrikasi, "Hazır paket seçin:")
         return self._donanim_ekle(bilgisayar)
+
+    def _toplu_siparis(self) -> SistemGrubu | None:
+        """Composite istemcisi: sistemler ve bölümler tek bir ağaçta toplanır."""
+        kok = hedef = SistemGrubu("Toplu Sipariş")
+        while True:
+            self._cikti("")
+            self._dokumu_goster(kok)
+            secim = self._secim_yap(f"Eklenecek yer: {hedef.ad}", {
+                "1": "Sistem topla ve ekle", "2": "Hazır paket ekle", "3": "Yeni bölüm aç (ör. Muhasebe)",
+                "0": "Bitti, siparişe geç", "9": "Vazgeç, menüye dön",
+            })
+            if secim == "9":
+                return None
+            if secim == "0":
+                if kok.sistem_sayisi() > 0:
+                    return kok
+                self._cikti("Sipariş için en az bir sistem ekleyin.")
+            elif secim == "3":
+                hedef = SistemGrubu(self._sor("Bölüm adı: "))
+                kok.ekle(hedef)
+            else:
+                sistem = self._kendin_topla() if secim == "1" else self._paket_sec()
+                hedef.ekle(sistem, self._adet_sor())
+
+    def _adet_sor(self) -> int:
+        while True:
+            metin = self._sor("Kaç adet? ").strip()
+            if metin.isdecimal() and int(metin) > 0:
+                return int(metin)
+            self._cikti("Adet 1 veya daha büyük bir tam sayı olmalıdır.")
 
     def _platform_sec(self) -> IPlatformFabrikasi | None:
         """Abstract Factory seçimi: işlemci, anakart ve bellek bu ailenin fabrikasından gelir."""
@@ -104,6 +137,7 @@ class KonsolUygulamasi:
             self._cikti(f"\nMevcut sistem: {bilgisayar.aciklama()} — {tl(bilgisayar.maliyet(), 2)}")
             secim = self._secim_yap("Ek donanım eklemek ister misiniz?", secenekler)
             if secim == "0":
+                self._sistemi_goster(bilgisayar)
                 return bilgisayar
             bilgisayar = self._katalog.ekle(bilgisayar, kodlar[secim])
 
@@ -144,10 +178,11 @@ class KonsolUygulamasi:
             taksit = int(self._secim_yap("Taksit sayısı:", secenekler))
         return odeme_stratejisi_olustur(yontem, taksit)
 
-    def _siparis_ver(self, bilgisayar: IBilgisayar) -> None:
-        self._sistemi_goster(bilgisayar)
+    def _siparis_ver(self, kalem: ISiparisKalemi) -> None:
+        self._cikti("\nSipariş özeti:")
+        self._dokumu_goster(kalem)
         isleyici = SiparisIsleyici(self._odeme_sec(), self._takip)
-        siparis = isleyici.siparisi_tamamla(bilgisayar, self._musteri)
+        siparis = isleyici.siparisi_tamamla(kalem, self._musteri)
         o = siparis.odeme
         self._cikti(f"Ödenen ({o.yontem}): {tl(o.odenen_tutar, 2)} — {o.aciklama}")
         isleyici.montaj_surecini_yurut(siparis)
@@ -169,6 +204,10 @@ class KonsolUygulamasi:
         return None
 
     # --------------------------------------------------------------- yardımcılar
+
+    def _dokumu_goster(self, kalem: ISiparisKalemi) -> None:
+        for satir in kalem.dokum():
+            self._cikti(satir)
 
     def _sistemi_goster(self, bilgisayar: IBilgisayar) -> None:
         self._cikti(f"\n{bilgisayar.aciklama()}")

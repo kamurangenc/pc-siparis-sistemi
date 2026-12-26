@@ -2,6 +2,7 @@
 
 Factory Method   -> Product (IBilgisayar), ConcreteProduct (OfisKasasi, OyunKasasi)
 Decorator        -> Component (IBilgisayar), ConcreteComponent (OfisKasasi, OyunKasasi)
+Composite        -> Leaf (IBilgisayar): toplu siparişte ISiparisKalemi olarak yer alır
 Abstract Factory -> Client (TemelKasa): işlemci, anakart ve belleği bir IPlatformFabrikasi'ndan alır
 
 IBilgisayar her iki kalıpta da ortak arayüzdür: fabrika bu tipte nesne üretir,
@@ -19,10 +20,11 @@ from .platformlar import (
     Seviye,
     uyumlulugu_dogrula,
 )
+from .siparis_kalemi import ISiparisKalemi
 
 
-# [Factory Method: Product] [Decorator: Component]
-class IBilgisayar(ABC):
+# [Factory Method: Product] [Decorator: Component] [Composite: Leaf]
+class IBilgisayar(ISiparisKalemi, ABC):
     """Tüm kasaların ve donanım dekoratörlerinin uyduğu ortak arayüz."""
 
     @abstractmethod
@@ -36,6 +38,9 @@ class IBilgisayar(ABC):
     @abstractmethod
     def parca_listesi(self) -> list[str]:
         """Sistemdeki tüm parçaların listesi."""
+
+    def sistem_sayisi(self) -> int:
+        return 1
 
     def bellek_tipi(self) -> str | None:
         """Sistemin bellek tipi (DDR4/DDR5); ek RAM aynı tipte olmalıdır. Bilinmiyorsa None."""
