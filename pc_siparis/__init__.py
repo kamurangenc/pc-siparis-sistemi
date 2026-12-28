@@ -36,10 +36,10 @@ from .platformlar import (
     UyumsuzlukHatasi,
     platformlar,
 )
-from .urunler import IBilgisayar, OfisKasasi, OyunKasasi, TemelKasa
+from .urunler import IBilgisayar, OfisKasasi, OyunKasasi, TemelKasa, UretimKaydi
 
 __all__ = [
-    "IBilgisayar", "TemelKasa", "OfisKasasi", "OyunKasasi",
+    "IBilgisayar", "TemelKasa", "OfisKasasi", "OyunKasasi", "UretimKaydi",
     "IPlatformFabrikasi", "IntelPlatformFabrikasi", "AmdPlatformFabrikasi", "Seviye", "UyumsuzlukHatasi", "platformlar",
     "BilgisayarFabrikasi", "StandartSistemFabrikasi", "HazirPaketFabrikasi", "PaketTarifi", "UretimHatasi",
     "DonanimDecorator", "RamYukseltmeDecorator", "SiviSogutmaDecorator", "EkSsdDecorator",

@@ -12,11 +12,13 @@ akışla seçenekleri listeler ve ürün alır; somut sınıflara bağımlı de�
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Callable, Iterator
 
 from .dekoratorler import DonanimDecorator, EkSsdDecorator, RamYukseltmeDecorator, SiviSogutmaDecorator
 from .platformlar import IPlatformFabrikasi
-from .urunler import IBilgisayar, OfisKasasi, OyunKasasi, TemelKasa
+from .urunler import IBilgisayar, OfisKasasi, OyunKasasi, TemelKasa, UretimKaydi
 from .para import tl
 
 
@@ -59,7 +61,12 @@ class BilgisayarFabrikasi(ABC):
         bilgisayar = self.onizle(secim)
         self._seri_sayaci += 1
         self.son_seri_no = f"{self.SERI_ON_EKI}-{self._seri_sayaci:04d}"
+        bilgisayar.uretim_kaydi = UretimKaydi(self.son_seri_no, self._tekrar_uretici(secim))
         return bilgisayar
+
+    def _tekrar_uretici(self, secim: str) -> Callable[[], IBilgisayar]:
+        """Aynı ürünü ortak süreçten yeniden geçiren işlev; üretimi değiştiren ayarı olan fabrika bunu genişletir."""
+        return lambda: self.siparis_icin_hazirla(secim)
 
     @staticmethod
     def _kalite_kontrol(bilgisayar: IBilgisayar) -> None:
@@ -95,6 +102,25 @@ class StandartSistemFabrikasi(BilgisayarFabrikasi):
     def platform_sec(self, platform: IPlatformFabrikasi | None) -> None:
         """Bundan sonra üretilecek kasaların platform ailesi (None: kasaya göre önerilen)."""
         self.platform = platform
+
+    @contextmanager
+    def platform_sabit(self, platform: IPlatformFabrikasi | None) -> Iterator[None]:
+        """Blok boyunca verilen platformla üretir, sonra kullanıcının seçimine döner."""
+        onceki, self.platform = self.platform, platform
+        try:
+            yield
+        finally:
+            self.platform = onceki
+
+    def _tekrar_uretici(self, secim: str) -> Callable[[], IBilgisayar]:
+        """Platform seçimi sonradan değişse de eş, ilk bilgisayarın platformuyla üretilir."""
+        platform = self.platform
+
+        def uret() -> IBilgisayar:
+            with self.platform_sabit(platform):
+                return self.siparis_icin_hazirla(secim)
+
+        return uret
 
     def secenekler(self) -> dict[str, str]:
         secenekler = {}
@@ -145,6 +171,16 @@ class HazirPaketFabrikasi(BilgisayarFabrikasi):
 
     def paket_kaydet(self, kod: str, tarif: PaketTarifi) -> None:
         self._paketler[kod.lower()] = tarif
+
+    def _tekrar_uretici(self, secim: str) -> Callable[[], IBilgisayar]:
+        """Paketin kasası temel fabrikadan gelir; onun platformu da ilk üretimdeki gibi kalır."""
+        platform = self._temel_fabrika.platform
+
+        def uret() -> IBilgisayar:
+            with self._temel_fabrika.platform_sabit(platform):
+                return self.siparis_icin_hazirla(secim)
+
+        return uret
 
     def secenekler(self) -> dict[str, str]:
         secenekler = {}

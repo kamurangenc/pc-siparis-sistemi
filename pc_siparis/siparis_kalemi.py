@@ -15,6 +15,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Sequence
 
 from .para import tl
 
@@ -43,6 +44,10 @@ class ISiparisKalemi(ABC):
     def sistem_sayisi(self) -> int:
         """Kalemin içerdiği bilgisayar sayısı."""
 
+    @abstractmethod
+    def seri_numaralari(self) -> list[str]:
+        """Kalemdeki bilgisayarların seri numaraları (fabrikadan geçmemiş üründe yoktur)."""
+
     def satirlar(self) -> tuple[GrupSatiri, ...]:
         """Alt kalemler; yaprakta boştur. İstemci ağacı tip sorgulamadan gezebilir."""
         return ()
@@ -58,10 +63,18 @@ class ISiparisKalemi(ABC):
 
 @dataclass(frozen=True, eq=False)
 class GrupSatiri:
-    """Gruptaki bir satır: kalem ve adedi. Aynı ürün iki kez eklense de satırlar ayrı kalır."""
+    """Gruptaki bir satır: aynı yapılandırmadaki birimler. Aynı ürün iki kez eklense de satırlar ayrı kalır."""
 
-    kalem: ISiparisKalemi
-    adet: int
+    birimler: tuple[ISiparisKalemi, ...]
+
+    @property
+    def kalem(self) -> ISiparisKalemi:
+        """Satırı temsil eden birim; açıklama, fiyat ve parçalar bütün birimlerde aynıdır."""
+        return self.birimler[0]
+
+    @property
+    def adet(self) -> int:
+        return len(self.birimler)
 
 
 # [Composite: Composite]
@@ -75,11 +88,16 @@ class SistemGrubu(ISiparisKalemi):
     # ------------------------------------------------- yalnızca Composite'e özgü işlemler
 
     def ekle(self, kalem: ISiparisKalemi, adet: int = 1) -> GrupSatiri:
-        if adet < 1:
+        """Aynı kalemi adet kadar ekler."""
+        return self.birimleri_ekle([kalem] * adet)
+
+    def birimleri_ekle(self, birimler: Sequence[ISiparisKalemi]) -> GrupSatiri:
+        """Aynı yapılandırmada ama ayrı ayrı üretilmiş (kendi seri numaralı) bilgisayarları tek satırda toplar."""
+        if not birimler:
             raise ValueError("Adet en az 1 olmalıdır.")
-        if kalem.icerir(self):
+        if any(b.icerir(self) for b in birimler):
             raise ValueError("Bir grup kendi içine eklenemez.")
-        satir = GrupSatiri(kalem, adet)
+        satir = GrupSatiri(tuple(birimler))
         self._satirlar.append(satir)
         return satir
 
@@ -102,6 +120,9 @@ class SistemGrubu(ISiparisKalemi):
 
     def sistem_sayisi(self) -> int:
         return sum(s.kalem.sistem_sayisi() * s.adet for s in self._satirlar)
+
+    def seri_numaralari(self) -> list[str]:
+        return [seri_no for s in self._satirlar for b in s.birimler for seri_no in b.seri_numaralari()]
 
     def dokum(self) -> list[str]:
         sonuc = super().dokum()

@@ -11,7 +11,9 @@ dekoratörler de bu tipteki nesneleri sarmalar.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from decimal import Decimal
+from typing import Callable
 
 from .platformlar import (
     AmdPlatformFabrikasi,
@@ -23,9 +25,20 @@ from .platformlar import (
 from .siparis_kalemi import ISiparisKalemi
 
 
+@dataclass(frozen=True)
+class UretimKaydi:
+    """Fabrikanın ürettiği bilgisayara iliştirdiği kayıt: seri numarası ve eşini üretme yolu."""
+
+    seri_no: str
+    tekrar_uret: Callable[[], IBilgisayar]
+
+
 # [Factory Method: Product] [Decorator: Component] [Composite: Leaf]
 class IBilgisayar(ISiparisKalemi, ABC):
     """Tüm kasaların ve donanım dekoratörlerinin uyduğu ortak arayüz."""
+
+    # Yalnızca fabrikanın ortak sürecinden (siparis_icin_hazirla) geçen üründe doludur.
+    uretim_kaydi: UretimKaydi | None = None
 
     @abstractmethod
     def aciklama(self) -> str:
@@ -41,6 +54,19 @@ class IBilgisayar(ISiparisKalemi, ABC):
 
     def sistem_sayisi(self) -> int:
         return 1
+
+    def seri_no(self) -> str | None:
+        return self.uretim_kaydi.seri_no if self.uretim_kaydi else None
+
+    def seri_numaralari(self) -> list[str]:
+        seri_no = self.seri_no()
+        return [seri_no] if seri_no else []
+
+    def esini_uret(self) -> IBilgisayar:
+        """Aynı yapılandırmada yeni bir bilgisayar; kendi fabrikasının ortak sürecinden geçer, kendi seri nosunu alır."""
+        if self.uretim_kaydi is None:
+            raise ValueError(f"{self.aciklama()} bir fabrikadan sipariş için alınmamış; eşi üretilemez.")
+        return self.uretim_kaydi.tekrar_uret()
 
     def bellek_tipi(self) -> str | None:
         """Sistemin bellek tipi (DDR4/DDR5); ek RAM aynı tipte olmalıdır. Bilinmiyorsa None."""

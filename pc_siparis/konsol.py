@@ -20,7 +20,7 @@ from .kayit import SiparisKayitDefteri
 from .platformlar import IPlatformFabrikasi, platformlar
 from .odeme import ODEME_YONTEMLERI, TAKSIT_SECENEKLERI, IOdemeStratejisi, odeme_stratejisi_olustur, taksit_aciklamasi
 from .siparis import SiparisIsleyici
-from .siparis_kalemi import ISiparisKalemi, SistemGrubu
+from .siparis_kalemi import GrupSatiri, ISiparisKalemi, SistemGrubu
 from .takip import MusteriBildirimPaneli, SiparisTakipMerkezi, TeknikServisPaneli
 from .urunler import IBilgisayar
 from .para import tl
@@ -28,6 +28,10 @@ from .para import tl
 
 class _Cikis(Exception):
     """Kullanıcı girdiyi kapattığında (Ctrl+Z / Ctrl+D) menüden çıkmak için."""
+
+
+def _seri_metni(satir: GrupSatiri) -> str:
+    return ", ".join(seri_no for b in satir.birimler for seri_no in b.seri_numaralari())
 
 
 class KonsolUygulamasi:
@@ -105,7 +109,9 @@ class KonsolUygulamasi:
                 kok.ekle(hedef)
             else:
                 sistem = self._kendin_topla() if secim == "1" else self._paket_sec()
-                hedef.ekle(sistem, self._adet_sor())
+                adet = self._adet_sor()
+                satir = hedef.birimleri_ekle([sistem, *(sistem.esini_uret() for _ in range(adet - 1))])
+                self._cikti(f"Eklendi: {satir.adet} x {sistem.aciklama()} (seri no: {_seri_metni(satir)})")
 
     def _adet_sor(self) -> int:
         while True:

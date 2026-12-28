@@ -40,6 +40,15 @@ class DonanimDecorator(IBilgisayar, ABC):
     def bellek_tipi(self) -> str | None:
         return self._bilgisayar.bellek_tipi()
 
+    def seri_no(self) -> str | None:
+        return super().seri_no() or self._bilgisayar.seri_no()
+
+    def esini_uret(self) -> IBilgisayar:
+        """Fabrikadan bu hâliyle çıkan paket bütün olarak, sonradan eklenen donanım ise yeni kasaya takılarak üretilir."""
+        if self.uretim_kaydi is not None:
+            return super().esini_uret()
+        return type(self)(self._bilgisayar.esini_uret())
+
     def ek_parca(self) -> str:
         return self.EK_PARCA
 

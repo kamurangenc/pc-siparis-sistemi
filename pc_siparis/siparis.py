@@ -25,6 +25,7 @@ class Siparis:
     urun_aciklamasi: str
     parcalar: tuple[str, ...]
     odeme: OdemeSonucu
+    seri_nolar: tuple[str, ...] = ()
 
 
 # [Strategy: Context] [Composite: Client]
@@ -51,6 +52,7 @@ class SiparisIsleyici:
             urun_aciklamasi=kalem.aciklama(),
             parcalar=tuple(kalem.parca_listesi()),
             odeme=odeme,
+            seri_nolar=tuple(kalem.seri_numaralari()),
         )
         defter.kaydet(siparis, musteri)
         self._takip_merkezi.durum_guncelle(

@@ -12,12 +12,13 @@ from typing import Callable
 from .para import tl
 from .pencere_stil import RENK_ARKA, RENK_HATA, YAZI_KALIN
 from .siparis_kalemi import GrupSatiri, ISiparisKalemi, SistemGrubu
+from .urunler import IBilgisayar
 
 
 class TopluSiparisPenceresi:
     """`sistem_al` ana penceredeki sistemi verir; `siparis_ver` grubu sipariş eder, başarılıysa True döner."""
 
-    def __init__(self, ana_pencere: tk.Misc, sistem_al: Callable[[], ISiparisKalemi | None],
+    def __init__(self, ana_pencere: tk.Misc, sistem_al: Callable[[], IBilgisayar | None],
                  siparis_ver: Callable[[ISiparisKalemi], bool]) -> None:
         self._sistem_al = sistem_al
         self._siparis_ver = siparis_ver
@@ -69,16 +70,21 @@ class TopluSiparisPenceresi:
     # ----------------------------------------------------------- işlemler
 
     def sistem_ekle(self) -> None:
-        """Hazırlanan sistemi seçili gruba ekler."""
+        """Hazırlanan sistemi seçili gruba ekler.
+
+        Ana penceredeki sistem örnektir (yeniden eklenebilir ya da tek başına sipariş edilebilir);
+        siparişe giren her bilgisayar onun fabrikada ayrıca üretilen, kendi seri numaralı eşidir.
+        """
         sistem = self._sistem_al()
         if sistem is None:
             return self._bildir("Önce ana pencerede bir kasa veya paket seçin.", hata=True)
         if not self.adet_var.get().isdecimal() or int(self.adet_var.get()) < 1:
             return self._bildir("Adet 1 veya daha büyük bir tam sayı olmalıdır.", hata=True)
         hedef = self._secili_grup()
-        hedef.ekle(sistem, int(self.adet_var.get()))
+        satir = hedef.birimleri_ekle([sistem.esini_uret() for _ in range(int(self.adet_var.get()))])
         self._ciz(hedef)
-        self._bildir(f"{hedef.ad} grubuna eklendi: {self.adet_var.get()} x {sistem.aciklama()}")
+        self._bildir(f"{hedef.ad} grubuna eklendi: {satir.adet} x {sistem.aciklama()} "
+                     f"(seri no: {satir.birimler[0].seri_no()} – {satir.birimler[-1].seri_no()})")
 
     def grup_ekle(self) -> None:
         """Seçili grubun içine yeni bir alt grup açar."""
