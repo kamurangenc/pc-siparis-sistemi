@@ -6,7 +6,7 @@ Konsol arayüzüyle aynı soyutlamaları kullanır; çekirdek sınıflarda deği
   - donanımlar DonanimKatalogu ile sarmalanır (Decorator),
   - ödeme IOdemeStratejisi olarak seçilir (Strategy),
   - sipariş aşamalarını pencere gözlemcileri gösterir (Observer, pencere_gozlemcileri.py),
-  - sipariş geçmişi tek kayıt defterinden okunur (Singleton, pencere_gecmis.py),
+  - sipariş geçmişi tek kayıt defterinden okunur, belgeler oradan üretilir (Singleton, Template Method; pencere_gecmis.py),
   - birden çok sistem tek ağaçta toplanıp sipariş edilir (Composite, pencere_toplu.py),
   - AI sekmesi DonanimOneriAsistani'nı kullanır (Adapter, Command, Tool Use, Guardrail; pencere_ai.py).
 """

@@ -5,18 +5,21 @@ Arayüz kalıpların istemcisidir; somut sınıfları değil soyutlamaları kull
   - donanımları DonanimKatalogu üzerinden (Decorator) ekler,
   - ödeme yöntemini IOdemeStratejisi olarak seçip SiparisIsleyici'ye verir,
   - birden çok sistemi SistemGrubu ağacında toplayıp tek kalem gibi sipariş eder (Composite),
+  - geçmişten seçilen siparişin fişini ya da iş emrini SiparisBelgesi olarak üretir (Template Method),
   - sipariş aşamalarını Observer panelleri ekrana basar.
 `girdi` ve `cikti` dışarıdan verilebildiği için arayüz otomatik test edilebilir.
 """
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 from typing import Callable
 
 from .ai import DilModeliHatasi, DonanimOneriAsistani, IDilModeli, OneriHatasi, varsayilan_dil_modeli
+from .belgeler import VARSAYILAN_BELGE_KLASORU, belge_turleri
 from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, StandartSistemFabrikasi
 from .katalog import DonanimKatalogu
-from .kayit import SiparisKayitDefteri
+from .kayit import SiparisKaydi, SiparisKayitDefteri
 from .platformlar import IPlatformFabrikasi, platformlar
 from .odeme import ODEME_YONTEMLERI, TAKSIT_SECENEKLERI, IOdemeStratejisi, odeme_stratejisi_olustur, taksit_aciklamasi
 from .siparis import SiparisIsleyici
@@ -40,7 +43,9 @@ class KonsolUygulamasi:
         dil_modeli: IDilModeli | None = None,
         girdi: Callable[[str], str] = input,
         cikti: Callable[[str], None] = print,
+        belge_klasoru: Path = VARSAYILAN_BELGE_KLASORU,
     ) -> None:
+        self._belge_klasoru = belge_klasoru
         self._girdi = girdi
         self._cikti = cikti
         self._dil_modeli = dil_modeli
@@ -207,7 +212,31 @@ class KonsolUygulamasi:
         if len(kayitlar) > 10:
             self._cikti(f"  ... ve {len(kayitlar) - 10} eski sipariş")
         self._cikti(f"  Toplam ciro: {tl(defter.toplam_ciro())}")
+        kayit = self._belge_icin_siparis_sec(kayitlar)
+        if kayit is not None:
+            self._belge_olustur(kayit)
         return None
+
+    def _belge_icin_siparis_sec(self, kayitlar: list[SiparisKaydi]) -> SiparisKaydi | None:
+        numaralar = {str(k.siparis_no): k for k in kayitlar}
+        while True:
+            metin = self._sor("Belge için sipariş numarası (boş: menüye dön): ").strip().lstrip("#")
+            if not metin:
+                return None
+            if metin in numaralar:
+                return numaralar[metin]
+            self._cikti(f"#{metin} numaralı sipariş bulunamadı.")
+
+    def _belge_olustur(self, kayit: SiparisKaydi) -> None:
+        """Template Method istemcisi: belge türü ne olursa olsun aynı olustur/kaydet çağrılır."""
+        turler = dict(enumerate(belge_turleri().values(), 1))
+        secim = self._secim_yap("Belge türü:", {str(i): tur.AD for i, tur in turler.items()})
+        belge = turler[int(secim)](kayit)
+        self._cikti("\n" + belge.olustur())
+        try:
+            self._cikti(f"Kaydedildi: {belge.kaydet(self._belge_klasoru / belge.dosya_adi())}")
+        except OSError as e:
+            self._cikti(f"Belge kaydedilemedi: {e}")
 
     # --------------------------------------------------------------- yardımcılar
 

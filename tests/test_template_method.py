@@ -20,6 +20,8 @@ from pc_siparis import (
     SistemGrubu,
     belge_turleri,
 )
+from tests.test_konsol import calistir
+from tests.test_pencere import GRAFIK_VAR, tk
 
 
 def kayit_olustur(kalem, odeme=None, musteri="Ayşe") -> SiparisKaydi:
@@ -136,6 +138,60 @@ class SiparisBelgeleriTestleri(BelgeTestTemeli):
         self.assertEqual(kayit.odenen_tutar, Decimal("14250.00"))
         self.assertIn("14.250,00 TL", SiparisFisi(kayit).olustur())
         self.assertIn("[ ] 1 x RAM: 8 GB", MontajIsEmri(kayit).olustur())
+
+
+class KonsoldanBelgeTestleri(BelgeTestTemeli):
+    def test_gecmisten_secilen_siparisin_belgesi_kaydedilir(self):
+        kayit_olustur(OfisKasasi())
+        kayit_olustur(OyunKasasi(), musteri="Can")
+        # menü=4, olmayan no, 1002, belge türü=2 (iş emri), çıkış
+        _, cikti, _ = calistir(["Ali", "4", "9999", "1002", "2", "0"], belge_klasoru=self.klasor)
+        self.assertIn("#9999 numaralı sipariş bulunamadı", cikti)
+        metin = (self.klasor / "montaj_is_emri_1002.txt").read_text(encoding="utf-8")
+        self.assertIn("Can", metin)
+        self.assertIn(metin, cikti)
+
+    def test_yazilamayan_klasor_uygulamayi_kapatmaz(self):
+        kayit_olustur(OfisKasasi())
+        engel = self.klasor / "dosya"
+        engel.write_text("", encoding="utf-8")  # klasör yerine dosya
+        _, cikti, _ = calistir(["Ali", "4", "1001", "1", "0"], belge_klasoru=engel)
+        self.assertIn("Belge kaydedilemedi", cikti)
+        self.assertIn("İyi günler", cikti)
+
+
+@unittest.skipUnless(GRAFIK_VAR, "Grafik ortamı yok")
+class PenceredenBelgeTestleri(BelgeTestTemeli):
+    def setUp(self):
+        from pc_siparis.pencere_gecmis import SiparisGecmisiPenceresi
+
+        super().setUp()
+        kayit_olustur(OfisKasasi())
+        kayit_olustur(OyunKasasi(), musteri="Can")
+        self.kok = tk.Tk()
+        self.kok.withdraw()
+        self.yol = ""
+        self.gecmis = SiparisGecmisiPenceresi(self.kok, yol_sor=lambda ad: self.yol and str(self.klasor / ad))
+
+    def tearDown(self):
+        self.kok.update()
+        self.kok.destroy()
+
+    def test_secilen_siparisin_belgesi_kaydedilir(self):
+        self.yol = "seçildi"
+        eski_siparis = self.gecmis.tablo.get_children()[1]  # en yeni üstte; ikinci satır ilk sipariş
+        self.gecmis.tablo.selection_set(eski_siparis)
+        self.gecmis.belge_kaydet("siparis_fisi")
+        self.assertIn("Ofis Kasası", (self.klasor / "siparis_fisi_1001.txt").read_text(encoding="utf-8"))
+        self.assertIn("Kaydedildi", self.gecmis.mesaj_var.get())
+
+    def test_secim_yoksa_uyarir_vazgecilirse_dosya_yazilmaz(self):
+        self.gecmis.belge_kaydet("siparis_fisi")
+        self.assertIn("Önce tablodan", self.gecmis.mesaj_var.get())
+        self.gecmis.tablo.selection_set(self.gecmis.tablo.get_children()[0])
+        self.gecmis.belge_kaydet("siparis_fisi")
+        self.assertIn("kaydedilmedi", self.gecmis.mesaj_var.get())
+        self.assertEqual(list(self.klasor.iterdir()), [])
 
 
 if __name__ == "__main__":

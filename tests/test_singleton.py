@@ -143,7 +143,7 @@ class ArayuzlerAyniDefteriKullanirTestleri(unittest.TestCase):
         from contextlib import redirect_stdout
 
         siparis_ver(OyunKasasi(), "Önceki Oturum")
-        girdiler = iter(["Can", "4", "0"])
+        girdiler = iter(["Can", "4", "", "0"])  # geçmiş, belge istemeden menüye dön, çıkış
         cikti = []
         uyg = KonsolUygulamasi(girdi=lambda _s: next(girdiler), cikti=cikti.append)
         with redirect_stdout(io.StringIO()):
