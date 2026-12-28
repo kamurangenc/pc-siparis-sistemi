@@ -1,0 +1,29 @@
+classDiagram
+    class SiparisBelgesi {
+        <<abstract>>
+        +KOD: str
+        +AD: str
+        +kayit: SiparisKaydi
+        +olustur() str
+        #_baslik()* str
+        #_siparis_bilgileri() list
+        #_icerik()* list
+        #_alt_not() list
+        +dosya_adi() str
+        +kaydet(dosya) Path
+    }
+    class SiparisFisi {
+        #_baslik() str
+        #_icerik() list
+        #_alt_not() list
+    }
+    class MontajIsEmri {
+        #_baslik() str
+        #_icerik() list
+    }
+    SiparisBelgesi <|-- SiparisFisi
+    SiparisBelgesi <|-- MontajIsEmri
+    SiparisBelgesi --> SiparisKaydi
+    KonsolUygulamasi ..> SiparisBelgesi : olustur(), kaydet()
+    SiparisGecmisiPenceresi ..> SiparisBelgesi : kaydet()
+    note for SiparisBelgesi "olustur(): şablon metot (final) · _alt_not(): kanca"

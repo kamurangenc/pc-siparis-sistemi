@@ -19,12 +19,14 @@ ilgili panellere bildiren ve müşteriye AI destekli donanım önerisi sunan bir
 | Tool Use, Guardrail | LLM | `pc_siparis/ai/` | Modelin fiyat/parça uydurması, bütçe dışı öneri, prompt injection |
 | Singleton | Yaratımsal | `pc_siparis/kayit.py` | Sipariş numaralarının çakışması ve siparişlerin kaybolması (1. kapsam değişikliği) |
 | Abstract Factory | Yaratımsal | `pc_siparis/platformlar.py` | Uyumsuz işlemci/anakart/bellek kombinasyonları; Intel ve AMD aileleri (1. kapsam değişikliği) |
+| Composite | Yapısal | `pc_siparis/siparis_kalemi.py` | Bölümlere ayrılmış, birden çok bilgisayarlı siparişin tek kalem gibi işlenmesi (2. kapsam değişikliği) |
+| Template Method | Davranışsal | `pc_siparis/belgeler.py` | Aynı iskeletli sipariş belgelerinde (fiş, iş emri) sıra ve biçimin tekrarı (2. kapsam değişikliği) |
 
 Kodda her rol, sınıfın üstünde `# [Kalıp: Rol]` yorumuyla işaretlidir.
 Ayrıntılı rol tabloları, UML sınıf ve sıralama diyagramları: [docs/KALIP_HARITASI.md](docs/KALIP_HARITASI.md).
 Tasarım raporu (Word): [docs/Tasarim_Raporu.docx](docs/Tasarim_Raporu.docx) · UML görselleri: [docs/uml/](docs/uml/).
 
-**Dokümanlar:** [Kurulum ve çalıştırma](docs/KURULUM.md) · [Test dokümanı](docs/TEST.md) · [1. kapsam değişikliği açıklaması](docs/Proje_Degisikligi_1.docx) (Singleton + Abstract Factory, Git etiketi `degisiklik-1`)
+**Dokümanlar:** [Kurulum ve çalıştırma](docs/KURULUM.md) · [Test dokümanı](docs/TEST.md) · [1. kapsam değişikliği açıklaması](docs/Proje_Degisikligi_1.docx) (Singleton + Abstract Factory, Git etiketi `degisiklik-1`) · [2. kapsam değişikliği açıklaması](docs/Proje_Degisikligi_2.pdf) (Composite + Template Method, Git etiketi `degisiklik-2`)
 
 ## Proje Yapısı
 
@@ -40,10 +42,12 @@ pc_siparis/
   para.py          Decimal tabanlı para hesapları ve Türkçe yazım
   takip.py         SiparisTakipMerkezi, ISiparisGozlemcisi, paneller
   siparis.py       SiparisIsleyici (Strategy Context)
+  siparis_kalemi.py  ISiparisKalemi, SistemGrubu (Composite): toplu sipariş ağacı
+  belgeler.py      SiparisBelgesi (Template Method): sipariş fişi, montaj iş emri
   konsol.py        Etkileşimli konsol arayüzü
   pencere.py       Pencere arayüzü (tkinter): ana pencere
-  pencere_ai.py, pencere_gecmis.py, pencere_gozlemcileri.py, pencere_stil.py
-                   AI sekmesi, sipariş geçmişi, Observer panelleri, tema
+  pencere_ai.py, pencere_gecmis.py, pencere_toplu.py, pencere_gozlemcileri.py, pencere_stil.py
+                   AI sekmesi, sipariş geçmişi ve belgeler, toplu sipariş, Observer panelleri, tema
   ai/
     dil_modeli.py  IDilModeli, GeminiAdapter, ClaudeAdapter, CevrimdisiDilModeli
     araclar.py     IArac (Command), araçlar, AracYurutucu (komut geçmişiyle)
@@ -75,7 +79,9 @@ python main.py
 ```
 
 Her iki arayüzde de kendi sisteminizi toplayabilir, hazır paket seçebilir veya AI
-asistanından öneri alabilirsiniz. Etkileşimsiz örnek senaryo için:
+asistanından öneri alabilir; birden çok bilgisayarı bölümlere ayırıp **toplu sipariş** verebilir,
+sipariş geçmişinden seçtiğiniz siparişin **fişini ya da montaj iş emrini** dosyaya kaydedebilirsiniz.
+Etkileşimsiz örnek senaryo için:
 
 ```bash
 python demo.py
@@ -109,6 +115,7 @@ python -m unittest discover -s tests -v
 - **Yeni donanım:** `DonanimDecorator`'dan türet, `DonanimKatalogu.kaydet(...)` ile kaydet.
 - **Yeni ödeme yöntemi:** `IOdemeStratejisi`'ni uygula.
 - **Yeni bildirim kanalı:** `ISiparisGozlemcisi`'ni uygula, `abone_ekle(...)` ile kaydet.
+- **Yeni sipariş belgesi:** `SiparisBelgesi`'nden türet, `_baslik` ve `_icerik` adımlarını yaz (menülerde kendiliğinden görünür).
 - **Yeni AI aracı:** `IArac`'ı uygula, `AracYurutucu`'ya ekle.
 - **Başka bir LLM:** `IDilModeli`'ni uygulayan yeni bir adapter yaz (Gemini desteği bu şekilde, asistana dokunmadan eklendi).
 

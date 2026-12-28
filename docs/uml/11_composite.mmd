@@ -1,0 +1,37 @@
+classDiagram
+    class ISiparisKalemi {
+        <<abstract>>
+        +aciklama()* str
+        +maliyet()* Decimal
+        +parca_listesi()* list
+        +sistem_sayisi()* int
+        +seri_numaralari()* list
+        +satirlar() tuple
+        +dokum() list
+    }
+    class IBilgisayar {
+        <<abstract>>
+        +sistem_sayisi() int
+        +seri_no() str
+        +esini_uret() IBilgisayar
+    }
+    class SistemGrubu {
+        +ad: str
+        -_satirlar: list~GrupSatiri~
+        +ekle(kalem, adet) GrupSatiri
+        +birimleri_ekle(birimler) GrupSatiri
+        +cikar(satir)
+    }
+    class GrupSatiri {
+        +birimler: tuple
+        +kalem: ISiparisKalemi
+        +adet: int
+    }
+    ISiparisKalemi <|-- IBilgisayar
+    ISiparisKalemi <|-- SistemGrubu
+    IBilgisayar <|-- OfisKasasi
+    IBilgisayar <|-- OyunKasasi
+    IBilgisayar <|-- DonanimDecorator
+    SistemGrubu *--> "*" GrupSatiri
+    GrupSatiri o--> "1..*" ISiparisKalemi : birimler
+    SiparisIsleyici ..> ISiparisKalemi : siparisi_tamamla(kalem)

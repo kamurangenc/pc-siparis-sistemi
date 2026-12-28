@@ -52,7 +52,9 @@ python main.py
    - `[2]` Hazır paket seç: öğrenci, yayıncı veya pro paketlerinden biri seçilir; istenirse donanım eklenir.
    - `[3]` AI asistanından öneri al: ihtiyaç ve bütçe yazılır, asistan katalogdan bir sistem önerir
      ve yürüttüğü adımları (komut geçmişi) gösterir.
-   - `[4]` Sipariş geçmişi: önceki oturumlar dahil tüm siparişler ve toplam ciro.
+   - `[4]` Sipariş geçmişi: önceki oturumlar dahil tüm siparişler ve toplam ciro; sipariş numarası yazılırsa o siparişin belgesi üretilir.
+   - `[5]` Toplu sipariş: sistemler adetleriyle eklenir, istenirse bölümlere (ör. Muhasebe) ayrılır ve
+     tek siparişte verilir.
    - `[0]` Çıkış.
 3. Ödeme yöntemi seçilir: havale (%5 indirim) veya kredi kartı (tek çekim ya da taksit).
 4. Sipariş aşamaları (ödeme, montaj, test, kargo) müşteri ve teknik servis panellerinde görüntülenir.
@@ -89,7 +91,20 @@ Verilen siparişler `~/.pc_siparis/siparisler.json` dosyasında saklanır (Windo
 kaldığı yerden devam eder. Pencerede **Sipariş Geçmişi** düğmesi, konsolda menüdeki `[4]` seçeneği tüm
 siparişleri ve toplam ciroyu gösterir. Geçmişi sıfırlamak için bu dosyayı silmek yeterlidir.
 
-### 3.4 Etkileşimsiz örnek senaryo
+Geçmişteki bir sipariş için iki belge üretilebilir: **sipariş fişi** (müşteriye; ürün, ödeme, tutarlar) ve
+**montaj iş emri** (teknik servise; işaretlenecek parça listesi, fiyat içermez).
+
+- **Pencere:** Sipariş Geçmişi tablosunda satır seçilir, belge düğmesine basılır ve kayıt yeri seçilir.
+- **Konsol:** Geçmiş listelendikten sonra sipariş numarası ve belge türü yazılır (boş bırakılırsa menüye dönülür).
+  Belge ekrana yazılır ve `~/.pc_siparis/belgeler` klasörüne kaydedilir; aynı belge yeniden üretilirse dosya yenilenir.
+
+### 3.4 Toplu sipariş (pencere)
+
+Ana pencerede bir sistem hazırlanır, **Toplu Sipariş** düğmesiyle açılan pencerede adet yazılıp **Hazırlanan sistemi
+ekle**'ye basılır. **Grup aç** ile bölümler oluşturulur; sistemler seçili gruba eklenir. Her bilgisayar kendi seri
+numarasıyla üretilir. Ödeme yöntemi ve müşteri adı ana pencereden alınır.
+
+### 3.5 Etkileşimsiz örnek senaryo
 
 Hiç girdi istemeden iki örnek siparişi baştan sona çalıştırır:
 
@@ -141,7 +156,7 @@ python -m unittest discover -s tests -v
 Beklenen son satırlar:
 
 ```
-Ran 105 tests in ...s
+Ran 146 tests in ...s
 
 OK
 ```

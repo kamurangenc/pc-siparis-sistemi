@@ -25,6 +25,9 @@ classDiagram
         +aciklama()* str
         +maliyet()* Decimal
         +parca_listesi()* list
+        +uretim_kaydi: UretimKaydi
+        +seri_no() str
+        +esini_uret() IBilgisayar
     }
     BilgisayarFabrikasi <|-- StandartSistemFabrikasi
     BilgisayarFabrikasi <|-- HazirPaketFabrikasi
