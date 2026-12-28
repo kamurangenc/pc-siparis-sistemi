@@ -15,8 +15,8 @@ const FONT = "Arial";
 const ICERIK_GENISLIGI = 9638; // A4 (11906) - 2 x 1134
 const MAVI = "1F3864";
 const ACIK = "DCE6F2";
-const TARIH = "16 Aralık 2026";
-const TEST_SAYISI = 105;
+const TARIH = "28 Aralık 2026";
+const TEST_SAYISI = 146;
 
 // ----------------------------------------------------------------- yardımcılar
 function pngBoyutu(dosya) {
@@ -195,6 +195,33 @@ const kaliplar = [
     alternatif: "Factory Method tek ürün üretir (kalıtım); Simple Factory tek fonksiyonda if/else'tir; Builder tek karmaşık nesneyi adım adım kurar. Burada ilişkili bir ürün ailesi gerektiği için Abstract Factory seçildi.",
     bedel: "Aileye yeni bir parça türü (ör. ekran kartı) eklemek arayüze ve tüm fabrikalara yeni metot eklemeyi gerektirir; yeni bir platform eklemek ise yalnızca yeni bir fabrika sınıfıdır.",
   },
+  {
+    baslik: "Composite (Yapısal) — 2. kapsam değişikliği",
+    problem: "Bir siparişte yalnızca tek bilgisayar verilebiliyordu. Bir okul ya da ofis \"Muhasebe: 5 ofis kasası, Tasarım: 2 oyun kasası\" gibi bölümlü bir siparişi tek seferde verebilmeli; fiyat, parça listesi ve döküm bölümler iç içe olsa da doğru hesaplanmalı.",
+    cozum: "Tek bilgisayar (yaprak) ve `SistemGrubu` (bileşik) aynı `ISiparisKalemi` arayüzünü uygular; grup sonuçları alt kalemlerinden toplar. `SiparisIsleyici` karşısındakinin tek bilgisayar mı bölümlü bir ağaç mı olduğunu sormaz. Adetli eklemede her bilgisayar `esini_uret()` ile fabrikanın ortak sürecinden ayrıca geçer ve kendi seri numarasını alır.",
+    roller: [
+      ["Component", "`ISiparisKalemi`", "pc_siparis/siparis_kalemi.py"],
+      ["Leaf", "`IBilgisayar` ürünleri (`OfisKasasi`, `OyunKasasi`, donanım eklenmiş hâlleri)", "pc_siparis/urunler.py"],
+      ["Composite", "`SistemGrubu` (satırları `GrupSatiri`)", "pc_siparis/siparis_kalemi.py"],
+      ["Client", "`SiparisIsleyici`; ağacı kuran konsol ve `TopluSiparisPenceresi`", "siparis.py, konsol.py, pencere_toplu.py"],
+    ],
+    uml: "11_composite.png", maksY: 380,
+    alternatif: "Düz sipariş listesi iç içe bölümleri ifade edemez. Decorator tek nesneyi sarıp ona özellik ekler; Composite birden çok nesneyi bir arada tutup sonuçlarını toplar. Iterator topluluğu gezer, ağaç yapısını kurmaz.",
+    bedel: "`ekle`/`cikar` yalnızca grupta bulunur; ekleme yapan kod grubun kendisini bilmek zorundadır. Bir grubun kendi içine eklenmesi ayrıca denetlenir. Seri numaraları fabrikanın oturum içi sayacından gelir, kayıt dosyasında saklanmaz.",
+  },
+  {
+    baslik: "Template Method (Davranışsal) — 2. kapsam değişikliği",
+    problem: "Kayıtlı bir sipariş için müşteriye sipariş fişi, teknik servise montaj iş emri gerekir. İçerikleri farklıdır ama iskeletleri aynıdır: başlık → sipariş bilgileri → içerik → alt not. Her belge bunu kendisi yazsaydı sıra ve biçim tekrarlanırdı.",
+    cozum: "Sıra, soyut `SiparisBelgesi` sınıfındaki `olustur()` şablon metodunda bir kez yazılır; alt sınıflar yalnızca adımları doldurur. Alt not, boş varsayılanlı bir kancadır (hook): fiş doldurur, iş emri kullanmaz. İş emrinde fiyat yoktur; toplu siparişte aynı parçalar adediyle tek satırda gösterilir. Belge, sipariş geçmişinden seçilen siparişten üretilip dosyaya kaydedilir.",
+    roller: [
+      ["AbstractClass", "`SiparisBelgesi` (şablon metot `olustur`, kanca `_alt_not`)", "pc_siparis/belgeler.py"],
+      ["ConcreteClass", "`SiparisFisi`, `MontajIsEmri`", "pc_siparis/belgeler.py"],
+      ["İstemci", "`KonsolUygulamasi`, `SiparisGecmisiPenceresi`", "konsol.py, pencere_gecmis.py"],
+    ],
+    uml: "12_template_method.png", maksY: 380,
+    alternatif: "Her belge için bağımsız fonksiyon (ortak bölümler tekrarlanır). Strategy algoritmanın tamamını kompozisyonla değiştirir; Template Method iskeleti sabit tutup bazı adımları kalıtımla değiştirir. Factory Method'da alt sınıfa bırakılan adım nesne üretimidir.",
+    bedel: "Alt sınıflar üst sınıfın iskeletine bağımlıdır; adım sırasını değiştirmek tüm belgeleri etkiler. Yeni bir belge türü ise yalnızca yeni bir alt sınıftır.",
+  },
 ];
 
 // ----------------------------------------------------------------- belge
@@ -204,14 +231,14 @@ icerik.push(
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [new TextRun({ text: "Mühendislik-Mimarlık Fakültesi · Bilgisayar Mühendisliği Bölümü", size: 22 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1000 }, children: [new TextRun({ text: "EBLG443 Tasarım Kalıpları", size: 22 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: "Modüler Bilgisayar Toplama ve Sipariş Sistemi", bold: true, size: 40, color: MAVI })] }),
-  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1400 }, children: [new TextRun({ text: "Tasarım Raporu (2. Sürüm) — Kalıp Haritası", size: 28 })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1400 }, children: [new TextRun({ text: "Tasarım Raporu (3. Sürüm) — Kalıp Haritası", size: 28 })] }),
   tablo(["Bilgi", "Değer"], [
     ["Öğrenci", "Kamuran Genç (20262013046)"],
     ["Çalışma şekli", "Bireysel proje"],
     ["Öğretim üyesi", "Dr. Ulaş Vural"],
     ["Geliştirme dili", "Python 3.10+ (arayüzler `abc.ABC` ile)"],
     ["Git deposu", "https://github.com/kamurangenc/pc-siparis-sistemi"],
-    ["Sürüm", "2. sürüm: 1. kapsam değişikliği (Singleton + Abstract Factory) dahil"],
+    ["Sürüm", "3. sürüm: 1. kapsam değişikliği (Singleton + Abstract Factory) ve 2. kapsam değişikliği (Composite + Template Method) dahil"],
     ["Tarih", TARIH],
   ], [1, 2]),
   sayfaSonu(),
@@ -229,6 +256,8 @@ icerik.push(H2("1.1 Gereksinimler"));
   "Seçilen sisteme ek donanımlar istenen sayıda ve sırada eklenebilmeli; fiyat ve parça listesi otomatik hesaplanmalı.",
   "Ödeme havale (indirimli) veya kredi kartı (taksitli, vade farklı) ile yapılabilmeli; tutarlar kuruş hassasiyetinde hesaplanmalı.",
   "Sipariş numaraları oturumlar boyunca benzersiz olmalı; siparişler saklanmalı ve geçmiş görüntülenebilmeli.",
+  "Birden çok bilgisayar bölümlere ayrılarak tek siparişte verilebilmeli; her bilgisayarın kendi seri numarası olmalı.",
+  "Kayıtlı bir sipariş için sipariş fişi ve montaj iş emri üretilip dosyaya kaydedilebilmeli.",
   "Sipariş aşamaları (ödeme, montaj, test, kargo) müşteri ve teknik servis panellerine bildirilmeli.",
   "Müşteri ihtiyacını serbest metinle yazıp bütçesine uygun bir öneri alabilmeli; öneri yalnızca katalogdaki parçalardan oluşmalı.",
   "Uygulama konsol ve pencere arayüzüyle kullanılabilmeli; sistem otomatik testlerle doğrulanmalı.",
@@ -237,30 +266,34 @@ icerik.push(H2("1.1 Gereksinimler"));
 icerik.push(H1("2. Genel Mimari"));
 icerik.push(P("Kod `pc_siparis` paketinde, her kalıp ayrı bir modülde olacak şekilde düzenlenmiştir. Konsol ve pencere arayüzleri kalıpların istemcileridir ve yalnızca soyutlamalara bağımlıdır."));
 icerik.push(tablo(["Modül", "İçerik", "Kalıp"], [
-  ["urunler.py", "`IBilgisayar`, `TemelKasa`, `OfisKasasi`, `OyunKasasi`", "Factory Method / Decorator / Abstract Factory istemcisi"],
+  ["urunler.py", "`IBilgisayar`, `TemelKasa`, `OfisKasasi`, `OyunKasasi`", "Factory Method / Decorator / Composite yaprağı / Abstract Factory istemcisi"],
   ["fabrika.py", "`BilgisayarFabrikasi`, `StandartSistemFabrikasi`, `HazirPaketFabrikasi`", "Factory Method"],
   ["platformlar.py", "`IPlatformFabrikasi`, Intel/AMD fabrikaları ve parçaları", "Abstract Factory"],
   ["dekoratorler.py, katalog.py", "`DonanimDecorator`, somut dekoratörler, `DonanimKatalogu`", "Decorator"],
   ["odeme.py, siparis.py, para.py", "Ödeme stratejileri, `SiparisIsleyici`, Decimal para hesapları", "Strategy"],
   ["takip.py", "`SiparisTakipMerkezi`, gözlemciler", "Observer"],
   ["kayit.py", "`SiparisKayitDefteri`, `SiparisKaydi`", "Singleton"],
+  ["siparis_kalemi.py", "`ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`", "Composite"],
+  ["belgeler.py", "`SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri`", "Template Method"],
   ["ai/dil_modeli.py", "`IDilModeli`, `GeminiAdapter`, `ClaudeAdapter`, `CevrimdisiDilModeli`", "Adapter"],
   ["ai/araclar.py", "`IArac`, araçlar, `AracYurutucu`, `KomutKaydi`", "Command, Tool Use"],
   ["ai/guardrail.py, ai/asistan.py", "Denetimler, `DonanimOneriAsistani`", "Guardrail, Tool Use"],
-  ["konsol.py, pencere*.py", "Konsol ve pencere arayüzleri (ana pencere, AI sekmesi, geçmiş, gözlemciler, tema)", "İstemci, Observer"],
+  ["konsol.py, pencere*.py", "Konsol ve pencere arayüzleri (ana pencere, AI sekmesi, geçmiş ve belgeler, toplu sipariş, gözlemciler, tema)", "İstemci, Observer"],
 ], [2.2, 4.3, 2.3]));
 
 icerik.push(H1("3. Kalıp Haritası — Özet"));
-icerik.push(P("Yaratımsal, yapısal ve davranışsal grupların her birinden en az bir kalıp vardır; toplam sekiz GoF kalıbı kullanılmıştır. Hiçbir kalıp için dile gömülü karşılık (lambda, `@` dekoratörü) veya hazır kütüphane yapısı kullanılmamıştır. Kodda her rol, sınıfın üstünde `# [Kalıp: Rol]` yorumuyla işaretlidir."));
+icerik.push(P("Yaratımsal, yapısal ve davranışsal grupların her birinden en az bir kalıp vardır; toplam on GoF kalıbı kullanılmıştır. Hiçbir kalıp için dile gömülü karşılık (lambda, `@` dekoratörü) veya hazır kütüphane yapısı kullanılmamıştır. Kodda her rol, sınıfın üstünde `# [Kalıp: Rol]` yorumuyla işaretlidir."));
 icerik.push(tablo(["Kalıp", "Grup", "Çözülen problem", "Dosya"], [
   ["Factory Method", "Yaratımsal", "İstemcinin somut ürünlere bağımlılığı, ortak üretim sürecinin tekrarı", "fabrika.py"],
   ["Abstract Factory", "Yaratımsal", "Uyumsuz işlemci/anakart/bellek kombinasyonları", "platformlar.py"],
   ["Singleton", "Yaratımsal", "Sipariş numaralarının çakışması, siparişlerin kaybolması", "kayit.py"],
   ["Decorator", "Yapısal", "Donanım kombinasyonlarında sınıf patlaması", "dekoratorler.py"],
   ["Adapter", "Yapısal", "Asistanın LLM SDK'sına bağımlılığı", "ai/dil_modeli.py"],
+  ["Composite", "Yapısal", "Bölümlü, birden çok bilgisayarlı siparişin tek kalem gibi işlenmesi", "siparis_kalemi.py"],
   ["Strategy", "Davranışsal", "Ödeme yöntemleri için if/else zinciri", "odeme.py, siparis.py"],
   ["Observer", "Davranışsal", "Sipariş akışının bildirim modüllerine bağımlılığı", "takip.py"],
   ["Command", "Davranışsal", "Model araç isteklerinin if/else ile karşılanması", "ai/araclar.py"],
+  ["Template Method", "Davranışsal", "Aynı iskeletli sipariş belgelerinde sıra ve biçimin tekrarı", "belgeler.py"],
 ], [2, 1.5, 4.5, 2]));
 
 icerik.push(sayfaSonu());
@@ -289,10 +322,10 @@ icerik.push(sayfaSonu());
 icerik.push(H1("6. Sıralama Diyagramları"));
 icerik.push(H2("6.1 Siparişin tamamlanması"));
 icerik.push(P("Fabrikadan alınan kasa dekoratörlerle sarmalanır, ödeme stratejisiyle ödenir ve her aşama takip merkezi üzerinden gözlemcilere bildirilir."));
-icerik.push(...sekil("5_siparis_sirasi.png", "Şekil 9: Sipariş akışı (Factory Method, Decorator, Strategy, Observer)", 640, 420));
+icerik.push(...sekil("5_siparis_sirasi.png", "Şekil 11: Sipariş akışı (Factory Method, Decorator, Strategy, Observer)", 640, 420));
 icerik.push(H2("6.2 AI önerisi"));
 icerik.push(P("Asistan girdiyi denetler, modelle araç çağırma döngüsünü yürütür, öneriyi çıktı denetiminden geçirir ve sonucu sipariş akışına verir."));
-icerik.push(...sekil("8_ai_oneri_sirasi.png", "Şekil 10: AI önerisi akışı (Adapter, Command, Tool Use, Guardrail)", 640, 460));
+icerik.push(...sekil("8_ai_oneri_sirasi.png", "Şekil 12: AI önerisi akışı (Adapter, Command, Tool Use, Guardrail)", 640, 460));
 
 icerik.push(sayfaSonu());
 icerik.push(H1("7. Değişikliklere Hazırlık ve Kapsam Değişiklikleri"));
@@ -302,6 +335,7 @@ icerik.push(tablo(["Olası değişiklik", "Yapılacak iş", "Sağlayan kalıp"],
   ["Yeni platform (ör. ARM)", "`IPlatformFabrikasi` uygulayan yeni fabrika ve parçalar", "Abstract Factory"],
   ["Yeni donanım", "`DonanimDecorator` alt sınıfı + katalog kaydı", "Decorator"],
   ["Yeni ödeme yöntemi", "`IOdemeStratejisi` uygulaması + `odeme_stratejisi_olustur` kaydı", "Strategy"],
+  ["Yeni sipariş belgesi", "`SiparisBelgesi` alt sınıfı", "Template Method"],
   ["Yeni bildirim kanalı (SMS, e-posta)", "`ISiparisGozlemcisi` uygulaması + `abone_ekle`", "Observer"],
   ["Başka bir LLM sağlayıcısı", "`IDilModeli` uygulayan yeni adapter", "Adapter"],
   ["Asistana yeni yetenek", "`IArac` uygulaması", "Command"],
@@ -312,9 +346,12 @@ icerik.push(tablo(["Değişiklik", "Eklenen sınıflar", "Değiştirilen sınıf
    "`SiparisKayitDefteri`, `SiparisKaydi`, `SiparisGecmisiPenceresi`; `IPlatformFabrikasi`, Intel/AMD fabrikaları, `IIslemci`, `IAnakart`, `IBellek` ve altı somut parça, `TemelKasa`",
    "`SiparisIsleyici` (numara ve kayıt defterden), `OfisKasasi`/`OyunKasasi` (parçalar platformdan), `StandartSistemFabrikasi` (`platform_sec`), konsol ve pencere (platform, geçmiş)",
    "Singleton, Abstract Factory", "`degisiklik-1`"],
-  ["2. değişiklik (14.–15. hafta)", "—", "—", "—", "—"],
+  ["2. değişiklik: Composite + Template Method ile genişletme (26–28 Aralık 2026)",
+   "`ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`, `TopluSiparisPenceresi`, `UretimKaydi`; `SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri`",
+   "`IBilgisayar`, `DonanimDecorator` ve fabrikalar (seri numaralı eş üretimi), `SiparisIsleyici`/`Siparis` (`ISiparisKalemi` ile çalışır), konsol, ana pencere ve `SiparisGecmisiPenceresi`",
+   "Composite, Template Method", "`degisiklik-2`"],
 ], [2.2, 3, 3, 1.4, 1.2]));
-icerik.push(P("Aynı değişiklikte ilk değerlendirmede işaret edilen noktalar da giderildi: AI araçları Factory Method'un ortak sürecini (`siparis_icin_hazirla` / `onizle`) kullanıyor, `son_seri_no` `__init__` içinde tanımlı, para hesapları `Decimal` ile yapılıyor, `pencere.py` sorumluluklarına göre dört modüle bölündü ve Command'a komut geçmişi eklendi."));
+icerik.push(P("1. değişiklikte ilk değerlendirmede işaret edilen noktalar da giderildi: AI araçları Factory Method'un ortak sürecini (`siparis_icin_hazirla` / `onizle`) kullanıyor, `son_seri_no` `__init__` içinde tanımlı, para hesapları `Decimal` ile yapılıyor, `pencere.py` sorumluluklarına göre dört modüle bölündü ve Command'a komut geçmişi eklendi."));
 
 icerik.push(H1("8. Test ve Çalıştırma"));
 icerik.push(P(`Testler Python'ın standart \`unittest\` çatısıyla yazılmıştır (pytest ile de çalışır). Toplam ${TEST_SAYISI} test; her kalıbın davranışını, konsol ve pencere arayüzlerini uçtan uca ve AI asistanını sahte modeller ile sahte bir SDK istemcisi üzerinden (ağ erişimi olmadan) doğrular. AI asistanı ayrıca gerçek Gemini modeliyle denenmiş; bütçeye uygun ve gerekçeli öneriler \`gemini-3.5-flash-lite\` ile 2–3 saniyede alınmıştır.`));
@@ -328,7 +365,7 @@ icerik.push(P(`Testler Python'ın standart \`unittest\` çatısıyla yazılmış
 ].forEach((t) => icerik.push(madde(t)));
 icerik.push(H2("8.1 Pencere Arayüzü"));
 icerik.push(P("Ekran görüntüsünde Intel platformu seçilmiş, oyun kasasına RAM ve sıvı soğutma eklenmiş ve kredi kartıyla 6 taksitte sipariş verilmiştir. Platform ailesi parça listesinde görünür; ek RAM kasanın bellek tipinde (DDR4) eklenmiştir. Aşama göstergesi ve iki bildirim paneli pencere gözlemcileridir; sayaç tek kayıt defterinden (Singleton) okunur."));
-icerik.push(...sekil("ekran_goruntusu.png", "Şekil 11: Pencere arayüzü — Intel platformlu, tamamlanmış bir sipariş", 640, 420, path.join(PROJE, "docs")));
+icerik.push(...sekil("ekran_goruntusu.png", "Şekil 13: Pencere arayüzü — Intel platformlu, tamamlanmış bir sipariş", 640, 420, path.join(PROJE, "docs")));
 
 icerik.push(H1("9. Kaynaklar ve Yapay Zekâ Kullanım Beyanı"));
 icerik.push(P("Kullanılan harici kütüphaneler: `google-genai` (Google Gen AI SDK) ve `anthropic` (Anthropic SDK); yalnızca AI asistanı için, isteğe bağlı. Kaynak: Freeman & Robson, Head First Design Patterns (2. sürüm); Gamma vd., Design Patterns."));
