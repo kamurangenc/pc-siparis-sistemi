@@ -10,10 +10,12 @@ Zorunlu GoF kalıpları:
     - Abstract Factory (yaratımsal): platformlar.py
 2. kapsam değişikliği:
     - Composite      (yapısal)    : siparis_kalemi.py
+    - Template Method (davranışsal): belgeler.py
 AI asistanında ek kalıplar (ai/ paketi):
     - Adapter (yapısal), Command (davranışsal)
     - LLM kalıpları: Tool Use, Guardrail
 """
+from .belgeler import MontajIsEmri, SiparisBelgesi, SiparisFisi, belge_turleri
 from .dekoratorler import DonanimDecorator, EkSsdDecorator, RamYukseltmeDecorator, SiviSogutmaDecorator
 from .fabrika import BilgisayarFabrikasi, HazirPaketFabrikasi, PaketTarifi, StandartSistemFabrikasi, UretimHatasi
 from .katalog import DonanimBilgisi, DonanimKatalogu
@@ -48,6 +50,7 @@ __all__ = [
     "IOdemeStratejisi", "HavaleOdemeStratejisi", "KrediKartiOdemeStratejisi", "OdemeSonucu",
     "SiparisIsleyici", "Siparis",
     "ISiparisKalemi", "SistemGrubu", "GrupSatiri",
+    "SiparisBelgesi", "SiparisFisi", "MontajIsEmri", "belge_turleri",
     "SiparisTakipMerkezi", "ISiparisGozlemcisi", "MusteriBildirimPaneli", "TeknikServisPaneli",
     "SiparisDurumu",
 ]
