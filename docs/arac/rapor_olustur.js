@@ -15,8 +15,8 @@ const FONT = "Arial";
 const ICERIK_GENISLIGI = 9638; // A4 (11906) - 2 x 1134
 const MAVI = "1F3864";
 const ACIK = "DCE6F2";
-const TARIH = "28 Aralık 2026";
-const TEST_SAYISI = 146;
+const TARIH = "29 Aralık 2026";
+const TEST_SAYISI = 155;
 
 // ----------------------------------------------------------------- yardımcılar
 function pngBoyutu(dosya) {
@@ -86,7 +86,7 @@ const kaliplar = [
   {
     baslik: "Factory Method (Yaratımsal)",
     problem: "Sistem iki tür ürün sunar: temel kasalar ve önceden yapılandırılmış hazır paketler. İstemci (konsol, pencere, AI asistanı) bunları somut sınıflarla oluşturursa her yeni model veya paket türünde istemci kodu değişir; kalite kontrol ve seri numarası verme gibi ortak üretim adımları da her ürün türü için tekrar yazılır.",
-    cozum: "`BilgisayarFabrikasi.siparis_icin_hazirla` ortak süreci (üret → kalite kontrol → seri no) bir kez tanımlar; yalnızca hangi ürünün üretileceği (`bilgisayar_olustur`) alt sınıflara bırakılır. İstemciler factory method'u doğrudan çağırmaz: gerçek üretim `siparis_icin_hazirla`, fiyat ve katalog bilgisi `onizle` (kalite kontrol yapılır, seri numarası verilmez) ile alınır. `StandartSistemFabrikasi` ürettiği kasaya seçili platform fabrikasını (Abstract Factory) verir.",
+    cozum: "`BilgisayarFabrikasi.siparis_icin_hazirla` ortak süreci (üret → kalite kontrol → seri no) bir kez tanımlar; yalnızca hangi ürünün üretileceği (`bilgisayar_olustur`) alt sınıflara bırakılır. İstemciler factory method'u doğrudan çağırmaz: gerçek üretim `siparis_icin_hazirla`, fiyat ve katalog bilgisi `onizle` (kalite kontrol yapılır, seri numarası verilmez) ile alınır; hazır paket fabrikası da kasayı temel fabrikadan `onizle` ile alır. `StandartSistemFabrikasi` ürettiği kasaya seçili platform fabrikasını (Abstract Factory) verir.",
     roller: [
       ["Creator", "`BilgisayarFabrikasi`", "pc_siparis/fabrika.py"],
       ["ConcreteCreator", "`StandartSistemFabrikasi`, `HazirPaketFabrikasi`", "pc_siparis/fabrika.py"],
@@ -198,11 +198,11 @@ const kaliplar = [
   {
     baslik: "Composite (Yapısal) — 2. kapsam değişikliği",
     problem: "Bir siparişte yalnızca tek bilgisayar verilebiliyordu. Bir okul ya da ofis \"Muhasebe: 5 ofis kasası, Tasarım: 2 oyun kasası\" gibi bölümlü bir siparişi tek seferde verebilmeli; fiyat, parça listesi ve döküm bölümler iç içe olsa da doğru hesaplanmalı.",
-    cozum: "Tek bilgisayar (yaprak) ve `SistemGrubu` (bileşik) aynı `ISiparisKalemi` arayüzünü uygular; grup sonuçları alt kalemlerinden toplar. `SiparisIsleyici` karşısındakinin tek bilgisayar mı bölümlü bir ağaç mı olduğunu sormaz. Adetli eklemede her bilgisayar `esini_uret()` ile fabrikanın ortak sürecinden ayrıca geçer ve kendi seri numarasını alır.",
+    cozum: "Tek bilgisayar (yaprak) ve `SistemGrubu` (bileşik) aynı `ISiparisKalemi` arayüzünü uygular; grup sonuçları alt kalemlerinden toplar. `SiparisIsleyici` karşısındakinin tek bilgisayar mı bölümlü bir ağaç mı olduğunu sormaz. Adetli eklemede her bilgisayar `esini_uret()` ile fabrikanın ortak sürecinden ayrıca geçer ve kendi seri numarasını alır. `dokum_satirlari()` ağacı düz satırlara çevirir; bu döküm siparişle birlikte saklanır, bölümler geçmişte kaybolmaz.",
     roller: [
       ["Component", "`ISiparisKalemi`", "pc_siparis/siparis_kalemi.py"],
       ["Leaf", "`IBilgisayar` ürünleri (`OfisKasasi`, `OyunKasasi`, donanım eklenmiş hâlleri)", "pc_siparis/urunler.py"],
-      ["Composite", "`SistemGrubu` (satırları `GrupSatiri`)", "pc_siparis/siparis_kalemi.py"],
+      ["Composite", "`SistemGrubu` (satırları `GrupSatiri`, dökümü `DokumSatiri`)", "pc_siparis/siparis_kalemi.py"],
       ["Client", "`SiparisIsleyici`; ağacı kuran konsol ve `TopluSiparisPenceresi`", "siparis.py, konsol.py, pencere_toplu.py"],
     ],
     uml: "11_composite.png", maksY: 380,
@@ -212,7 +212,7 @@ const kaliplar = [
   {
     baslik: "Template Method (Davranışsal) — 2. kapsam değişikliği",
     problem: "Kayıtlı bir sipariş için müşteriye sipariş fişi, teknik servise montaj iş emri gerekir. İçerikleri farklıdır ama iskeletleri aynıdır: başlık → sipariş bilgileri → içerik → alt not. Her belge bunu kendisi yazsaydı sıra ve biçim tekrarlanırdı.",
-    cozum: "Sıra, soyut `SiparisBelgesi` sınıfındaki `olustur()` şablon metodunda bir kez yazılır; alt sınıflar yalnızca adımları doldurur. Alt not, boş varsayılanlı bir kancadır (hook): fiş doldurur, iş emri kullanmaz. İş emrinde fiyat yoktur; toplu siparişte aynı parçalar adediyle tek satırda gösterilir. Belge, sipariş geçmişinden seçilen siparişten üretilip dosyaya kaydedilir.",
+    cozum: "Sıra, soyut `SiparisBelgesi` sınıfındaki `olustur()` şablon metodunda bir kez yazılır; alt sınıflar yalnızca adımları doldurur. Alt not, boş varsayılanlı bir kancadır (hook): fiş doldurur, iş emri kullanmaz. İş emrinde fiyat yoktur; toplu siparişte aynı parçalar adediyle tek satırda gösterilir. Toplu siparişin bölümleri fişte tutarlarıyla, iş emrinde fiyatsız yazılır. Belge, sipariş geçmişinden seçilen siparişten üretilip dosyaya kaydedilir.",
     roller: [
       ["AbstractClass", "`SiparisBelgesi` (şablon metot `olustur`, kanca `_alt_not`)", "pc_siparis/belgeler.py"],
       ["ConcreteClass", "`SiparisFisi`, `MontajIsEmri`", "pc_siparis/belgeler.py"],
@@ -273,7 +273,7 @@ icerik.push(tablo(["Modül", "İçerik", "Kalıp"], [
   ["odeme.py, siparis.py, para.py", "Ödeme stratejileri, `SiparisIsleyici`, Decimal para hesapları", "Strategy"],
   ["takip.py", "`SiparisTakipMerkezi`, gözlemciler", "Observer"],
   ["kayit.py", "`SiparisKayitDefteri`, `SiparisKaydi`", "Singleton"],
-  ["siparis_kalemi.py", "`ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`", "Composite"],
+  ["siparis_kalemi.py", "`ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`, `DokumSatiri`", "Composite"],
   ["belgeler.py", "`SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri`", "Template Method"],
   ["ai/dil_modeli.py", "`IDilModeli`, `GeminiAdapter`, `ClaudeAdapter`, `CevrimdisiDilModeli`", "Adapter"],
   ["ai/araclar.py", "`IArac`, araçlar, `AracYurutucu`, `KomutKaydi`", "Command, Tool Use"],
@@ -346,11 +346,12 @@ icerik.push(tablo(["Değişiklik", "Eklenen sınıflar", "Değiştirilen sınıf
    "`SiparisKayitDefteri`, `SiparisKaydi`, `SiparisGecmisiPenceresi`; `IPlatformFabrikasi`, Intel/AMD fabrikaları, `IIslemci`, `IAnakart`, `IBellek` ve altı somut parça, `TemelKasa`",
    "`SiparisIsleyici` (numara ve kayıt defterden), `OfisKasasi`/`OyunKasasi` (parçalar platformdan), `StandartSistemFabrikasi` (`platform_sec`), konsol ve pencere (platform, geçmiş)",
    "Singleton, Abstract Factory", "`degisiklik-1`"],
-  ["2. değişiklik: Composite + Template Method ile genişletme (26–28 Aralık 2026)",
-   "`ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`, `TopluSiparisPenceresi`, `UretimKaydi`; `SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri`",
-   "`IBilgisayar`, `DonanimDecorator` ve fabrikalar (seri numaralı eş üretimi), `SiparisIsleyici`/`Siparis` (`ISiparisKalemi` ile çalışır), konsol, ana pencere ve `SiparisGecmisiPenceresi`",
+  ["2. değişiklik: Composite + Template Method ile genişletme (26–29 Aralık 2026)",
+   "`ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`, `DokumSatiri`, `TopluSiparisPenceresi`, `UretimKaydi`; `SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri`",
+   "`IBilgisayar`, `DonanimDecorator` ve fabrikalar (seri numaralı eş üretimi), `SiparisIsleyici`/`Siparis` (`ISiparisKalemi` ile çalışır, dökümü taşır), `SiparisKayitDefteri` (dökümü saklar), konsol, ana pencere ve `SiparisGecmisiPenceresi`",
    "Composite, Template Method", "`degisiklik-2`"],
 ], [2.2, 3, 3, 1.4, 1.2]));
+icerik.push(P("`degisiklik-2` etiketi 28 Aralık 2026 hâlini gösterir; bölüm dökümünün saklanması, `grup_olarak()` ve paket kasasının kalite kontrolü 29 Aralık'ta etiketten sonra eklendi."));
 icerik.push(P("1. değişiklikte ilk değerlendirmede işaret edilen noktalar da giderildi: AI araçları Factory Method'un ortak sürecini (`siparis_icin_hazirla` / `onizle`) kullanıyor, `son_seri_no` `__init__` içinde tanımlı, para hesapları `Decimal` ile yapılıyor, `pencere.py` sorumluluklarına göre dört modüle bölündü ve Command'a komut geçmişi eklendi."));
 
 icerik.push(H1("8. Test ve Çalıştırma"));
