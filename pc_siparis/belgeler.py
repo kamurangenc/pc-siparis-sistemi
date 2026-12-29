@@ -65,6 +65,12 @@ class SiparisBelgesi(ABC):
         """Kanca (hook): isteğe bağlı adım. Varsayılanı boştur; boş kalırsa bölüm hiç yazılmaz."""
         return []
 
+    # ------------------------------------------------- adımların kullandığı yardımcı
+
+    def _bolum_dokumu(self, fiyatli: bool) -> list[str]:
+        """Toplu siparişin bölümleri; tek bilgisayarda ve dökümü saklanmamış eski kayıtlarda boştur."""
+        return [satir.metin(fiyatli) for satir in self.kayit.dokum if satir.duzey > 0]
+
     # ------------------------------------------------- dosya
 
     def dosya_adi(self) -> str:
@@ -79,7 +85,7 @@ class SiparisBelgesi(ABC):
 
 # [Template Method: ConcreteClass]
 class SiparisFisi(SiparisBelgesi):
-    """Müşteriye verilen fiş: ürün, ödeme ve tutarlar."""
+    """Müşteriye verilen fiş: ürün (toplu siparişte bölümleriyle), ödeme ve tutarlar."""
 
     KOD = "siparis_fisi"
     AD = "Sipariş fişi (müşteri)"
@@ -90,8 +96,8 @@ class SiparisFisi(SiparisBelgesi):
     def _icerik(self) -> list[str]:
         k = self.kayit
         fark = k.odenen_tutar - k.liste_fiyati
-        satirlar = [f"Ürün         : {k.urun}", f"Ödeme        : {k.odeme_yontemi} ({k.odeme_aciklamasi})",
-                    f"Liste fiyatı : {tl(k.liste_fiyati)}"]
+        satirlar = [f"Ürün         : {k.urun}", *self._bolum_dokumu(fiyatli=True),
+                    f"Ödeme        : {k.odeme_yontemi} ({k.odeme_aciklamasi})", f"Liste fiyatı : {tl(k.liste_fiyati)}"]
         if fark:
             satirlar.append(f"{'İndirim' if fark < 0 else 'Vade farkı':<13}: {tl(fark)}")
         return [*satirlar, f"Ödenen tutar : {tl(k.odenen_tutar)}"]
@@ -102,7 +108,7 @@ class SiparisFisi(SiparisBelgesi):
 
 # [Template Method: ConcreteClass]
 class MontajIsEmri(SiparisBelgesi):
-    """Teknik servise verilen iş emri: işaretlenecek parça listesi. Fiyat bilgisi içermez.
+    """Teknik servise verilen iş emri: bölümler ve işaretlenecek parça listesi. Fiyat bilgisi içermez.
 
     Alt not kancasını kullanmaz; belgede o bölüm yer almaz.
     """
@@ -116,7 +122,7 @@ class MontajIsEmri(SiparisBelgesi):
     def _icerik(self) -> list[str]:
         # Toplu siparişte aynı parça her bilgisayar için tekrarlanır; tek satırda adediyle gösterilir.
         parcalar = Counter(self.kayit.parcalar)
-        return [f"Ürün       : {self.kayit.urun}", "", "Parça listesi (tamamlananı işaretleyin):",
+        return [f"Ürün       : {self.kayit.urun}", *self._bolum_dokumu(fiyatli=False), "", "Parça listesi (tamamlananı işaretleyin):",
                 *(f"  [ ] {adet} x {parca}" for parca, adet in parcalar.items()),
                 "", "Montajı yapan: ____________________   İmza: ____________"]
 

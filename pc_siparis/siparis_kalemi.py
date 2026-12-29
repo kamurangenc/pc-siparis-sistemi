@@ -20,6 +20,21 @@ from typing import Sequence
 from .para import tl
 
 
+@dataclass(frozen=True)
+class DokumSatiri:
+    """Dökümün bir satırı. Siparişle birlikte saklanabilsin diye ağaca değil, düz değerlere dayanır."""
+
+    duzey: int       # ağaçtaki derinlik; kök kalem 0
+    adet: int
+    aciklama: str
+    tutar: Decimal   # adet dahil satır toplamı
+
+    def metin(self, fiyatli: bool = True) -> str:
+        adet = f"{self.adet} x " if self.duzey else ""  # kök, siparişin kendisidir
+        tutar = f" — {tl(self.tutar)}" if fiyatli else ""
+        return f"{'  ' * self.duzey}{adet}{self.aciklama}{tutar}"
+
+
 # [Composite: Component]
 class ISiparisKalemi(ABC):
     """Sipariş edilebilen her şeyin ortak arayüzü: tek bilgisayar ya da iç içe gruplar.
@@ -60,9 +75,13 @@ class ISiparisKalemi(ABC):
         """Aranan kalem bu kalemin kendisi ya da herhangi bir düzeydeki alt kalemi mi?"""
         return aranan is self or any(s.kalem.icerir(aranan) for s in self.satirlar())
 
+    def dokum_satirlari(self, duzey: int = 0, adet: int = 1) -> list[DokumSatiri]:
+        """Kalemin ve alt kalemlerinin dökümü, ağaç sırasıyla; tek bilgisayar için tek satır."""
+        return [DokumSatiri(duzey, adet, self.aciklama(), self.maliyet() * adet)]
+
     def dokum(self) -> list[str]:
-        """Ekranda gösterilecek girintili döküm; tek kalem için tek satır."""
-        return [f"{self.aciklama()} — {tl(self.maliyet())}"]
+        """Ekranda gösterilecek girintili döküm."""
+        return [satir.metin() for satir in self.dokum_satirlari()]
 
 
 @dataclass(frozen=True, eq=False)
@@ -131,10 +150,6 @@ class SistemGrubu(ISiparisKalemi):
     def seri_numaralari(self) -> list[str]:
         return [seri_no for s in self._satirlar for b in s.birimler for seri_no in b.seri_numaralari()]
 
-    def dokum(self) -> list[str]:
-        sonuc = super().dokum()
-        for s in self._satirlar:
-            ilk, *kalan = s.kalem.dokum()
-            sonuc.append(f"  {s.adet} x {ilk}")
-            sonuc.extend(f"  {satir}" for satir in kalan)
-        return sonuc
+    def dokum_satirlari(self, duzey: int = 0, adet: int = 1) -> list[DokumSatiri]:
+        alt_satirlar = [d for s in self._satirlar for d in s.kalem.dokum_satirlari(duzey + 1, s.adet)]
+        return [*super().dokum_satirlari(duzey, adet), *alt_satirlar]

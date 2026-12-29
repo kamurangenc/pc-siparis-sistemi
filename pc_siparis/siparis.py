@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from .kayit import SiparisKayitDefteri
 from .odeme import IOdemeStratejisi, OdemeSonucu
-from .siparis_kalemi import ISiparisKalemi
+from .siparis_kalemi import DokumSatiri, ISiparisKalemi
 from .takip import SiparisDurumu, SiparisTakipMerkezi
 from .para import tl
 
@@ -26,6 +26,7 @@ class Siparis:
     parcalar: tuple[str, ...]
     odeme: OdemeSonucu
     seri_nolar: tuple[str, ...] = ()
+    dokum: tuple[DokumSatiri, ...] = ()
 
 
 # [Strategy: Context] [Composite: Client]
@@ -53,6 +54,7 @@ class SiparisIsleyici:
             parcalar=tuple(kalem.parca_listesi()),
             odeme=odeme,
             seri_nolar=tuple(kalem.seri_numaralari()),
+            dokum=tuple(kalem.dokum_satirlari()),
         )
         defter.kaydet(siparis, musteri)
         self._takip_merkezi.durum_guncelle(

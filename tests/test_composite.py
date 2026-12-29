@@ -50,7 +50,17 @@ class SistemGrubuTestleri(unittest.TestCase):
         dokum = self.kok.dokum()
         self.assertTrue(dokum[0].startswith("Okul (13 sistem)"))
         self.assertTrue(dokum[1].startswith("  1 x Laboratuvar (12 sistem)"))
-        self.assertTrue(dokum[2].startswith("    10 x Ofis Kasası"))
+        self.assertEqual(dokum[2], "    10 x Ofis Kasası — 150.000,00 TL")  # adet dahil satır toplamı
+
+    def test_dokum_satirlari_duzey_adet_ve_tutari_tasir(self):
+        self.assertEqual([(s.duzey, s.adet, s.aciklama, s.tutar) for s in self.kok.dokum_satirlari()], [
+            (0, 1, "Okul (13 sistem)", Decimal("275000")),
+            (1, 1, "Laboratuvar (12 sistem)", Decimal("235000")),
+            (2, 10, "Ofis Kasası", Decimal("150000")),
+            (2, 2, "Oyun Kasası + 16 GB Ek RAM", Decimal("85000")),
+            (1, 1, "Oyun Kasası", Decimal("40000")),
+        ])
+        self.assertEqual(len(OfisKasasi().dokum_satirlari()), 1)
 
     def test_satir_cikarma_yalnizca_o_satiri_siler(self):
         grup, pc = SistemGrubu("G"), OfisKasasi()

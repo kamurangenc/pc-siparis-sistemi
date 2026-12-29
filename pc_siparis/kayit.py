@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .para import yuvarla
+from .siparis_kalemi import DokumSatiri
 
 if TYPE_CHECKING:
     from .siparis import Siparis
@@ -44,6 +45,7 @@ class SiparisKaydi:
     liste_fiyati: Decimal
     odenen_tutar: Decimal
     odeme_aciklamasi: str
+    dokum: tuple[DokumSatiri, ...] = ()  # bölüm dökümü; bu alandan önce yazılmış kayıtlarda boştur
 
 
 # [Singleton: Singleton]
@@ -128,11 +130,13 @@ class SiparisKayitDefteri:
         """Tutarlar metin olarak yazılır; JSON'un ondalık sayısı kuruş hassasiyetini bozmasın."""
         veri = asdict(kayit)
         veri["liste_fiyati"], veri["odenen_tutar"] = str(kayit.liste_fiyati), str(kayit.odenen_tutar)
+        veri["dokum"] = [{**satir, "tutar": str(satir["tutar"])} for satir in veri["dokum"]]
         return veri
 
     @staticmethod
     def _kayit_oku(veri: dict) -> SiparisKaydi:
-        return SiparisKaydi(**{**veri, "parcalar": tuple(veri["parcalar"]),
+        dokum = tuple(DokumSatiri(**{**satir, "tutar": yuvarla(satir["tutar"])}) for satir in veri.get("dokum", ()))
+        return SiparisKaydi(**{**veri, "dokum": dokum, "parcalar": tuple(veri["parcalar"]),
                                # Eski sürüm dosyalarında tutarlar float olarak yazılmıştı; o da kuruşa çevrilir.
                                "liste_fiyati": yuvarla(veri["liste_fiyati"]), "odenen_tutar": yuvarla(veri["odenen_tutar"])})
 
@@ -157,6 +161,7 @@ class SiparisKayitDefteri:
             liste_fiyati=o.liste_fiyati,
             odenen_tutar=o.odenen_tutar,
             odeme_aciklamasi=o.aciklama,
+            dokum=siparis.dokum,
         )
         with self._kilit:
             self._kayitlar.append(kayit)

@@ -140,6 +140,63 @@ class SiparisBelgeleriTestleri(BelgeTestTemeli):
         self.assertIn("[ ] 1 x RAM: 8 GB", MontajIsEmri(kayit).olustur())
 
 
+class BolumDokumuTestleri(BelgeTestTemeli):
+    """Toplu siparişin bölümleri siparişle saklanır ve iki belgede de görünür."""
+
+    def setUp(self):
+        super().setUp()
+        self.dosya = self.klasor / "siparisler.json"
+        SiparisKayitDefteri.ornek().dosyaya_bagla(self.dosya)
+
+    def _okul_siparisi(self) -> SiparisKaydi:
+        okul, muhasebe, tasarim = SistemGrubu("Toplu Sipariş"), SistemGrubu("Muhasebe"), SistemGrubu("Tasarım")
+        muhasebe.ekle(OfisKasasi(), 5)
+        tasarim.ekle(OyunKasasi(), 2)
+        okul.ekle(muhasebe)
+        okul.ekle(tasarim)
+        return kayit_olustur(okul)
+
+    def _yeni_oturum(self) -> SiparisKaydi:
+        SiparisKayitDefteri._sifirla()
+        SiparisKayitDefteri.ornek().dosyaya_bagla(self.dosya)
+        return SiparisKayitDefteri.ornek().tum_siparisler()[-1]
+
+    def test_dokum_dosyaya_yazilip_yeni_oturumda_aynen_okunur(self):
+        kayit = self._okul_siparisi()
+        self.assertEqual(len(kayit.dokum), 5)
+        self.assertEqual(self._yeni_oturum(), kayit)
+        self.assertIsInstance(SiparisKayitDefteri.ornek().tum_siparisler()[0].dokum[0].tutar, Decimal)
+
+    def test_fis_bolumleri_tutarlariyla_gosterir(self):
+        self._okul_siparisi()
+        metin = SiparisFisi(self._yeni_oturum()).olustur()
+        self.assertIn("Toplu Sipariş (7 sistem)\n"
+                      "  1 x Muhasebe (5 sistem) — 75.000,00 TL\n    5 x Ofis Kasası — 75.000,00 TL\n"
+                      "  1 x Tasarım (2 sistem) — 80.000,00 TL\n    2 x Oyun Kasası — 80.000,00 TL\n", metin)
+
+    def test_is_emri_bolumleri_fiyatsiz_gosterir(self):
+        self._okul_siparisi()
+        metin = MontajIsEmri(self._yeni_oturum()).olustur()
+        self.assertIn("  1 x Muhasebe (5 sistem)\n    5 x Ofis Kasası\n", metin)
+        self.assertNotIn("TL", metin)
+
+    def test_tek_bilgisayarda_bolum_dokumu_yazilmaz(self):
+        kayit = kayit_olustur(OfisKasasi())
+        for belge in (SiparisFisi(kayit), MontajIsEmri(kayit)):
+            self.assertEqual(belge.olustur().count("Ofis Kasası"), 1)
+
+    def test_dokumu_olmayan_eski_kayit_okunur_ve_dosya_kenara_alinmaz(self):
+        self._okul_siparisi()
+        veri = json.loads(self.dosya.read_text(encoding="utf-8"))
+        del veri["siparisler"][0]["dokum"]  # döküm alanından önceki sürümün yazdığı dosya
+        self.dosya.write_text(json.dumps(veri), encoding="utf-8")
+        kayit = self._yeni_oturum()
+        self.assertEqual(kayit.dokum, ())
+        self.assertFalse(self.dosya.with_suffix(".bozuk.json").exists())
+        self.assertIn("Toplu Sipariş (7 sistem)\nÖdeme", SiparisFisi(kayit).olustur())
+        self.assertIn("[ ] 5 x Depolama: 256 GB SSD", MontajIsEmri(kayit).olustur())
+
+
 class KonsoldanBelgeTestleri(BelgeTestTemeli):
     def test_gecmisten_secilen_siparisin_belgesi_kaydedilir(self):
         kayit_olustur(OfisKasasi())

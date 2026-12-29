@@ -22,7 +22,7 @@ from .katalog import DonanimBilgisi, DonanimKatalogu
 from .kayit import SiparisKaydi, SiparisKayitDefteri
 from .odeme import HavaleOdemeStratejisi, IOdemeStratejisi, KrediKartiOdemeStratejisi, OdemeSonucu
 from .siparis import Siparis, SiparisIsleyici
-from .siparis_kalemi import GrupSatiri, ISiparisKalemi, SistemGrubu
+from .siparis_kalemi import DokumSatiri, GrupSatiri, ISiparisKalemi, SistemGrubu
 from .takip import (
     ISiparisGozlemcisi,
     MusteriBildirimPaneli,
@@ -49,7 +49,7 @@ __all__ = [
     "SiparisKayitDefteri", "SiparisKaydi",
     "IOdemeStratejisi", "HavaleOdemeStratejisi", "KrediKartiOdemeStratejisi", "OdemeSonucu",
     "SiparisIsleyici", "Siparis",
-    "ISiparisKalemi", "SistemGrubu", "GrupSatiri",
+    "ISiparisKalemi", "SistemGrubu", "GrupSatiri", "DokumSatiri",
     "SiparisBelgesi", "SiparisFisi", "MontajIsEmri", "belge_turleri",
     "SiparisTakipMerkezi", "ISiparisGozlemcisi", "MusteriBildirimPaneli", "TeknikServisPaneli",
     "SiparisDurumu",
