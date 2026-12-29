@@ -85,6 +85,17 @@ class FactoryMethodTestleri(unittest.TestCase):
         self.assertEqual(paket.maliyet(), 40_000 + 2_500 + 4_000)
         self.assertIn("Sıvı Soğutma", paket.aciklama())
 
+    def test_paketin_kasasi_da_kalite_kontrolden_gecer(self):
+        """Hatalı kasa, üstüne takılan donanımın fiyatı sayesinde paket içinde gizlenemez."""
+        class FiyatsizKasa(OfisKasasi):
+            def maliyet(self):
+                return 0
+
+        self.fabrika.kasa_kaydet("ofis", FiyatsizKasa)
+        with self.assertRaises(UretimHatasi):
+            HazirPaketFabrikasi(self.fabrika).siparis_icin_hazirla("ogrenci")
+        self.assertIsNone(self.fabrika.son_seri_no)  # paket, temel fabrikanın numarasını harcamaz
+
     def test_istemci_her_fabrikayla_ayni_akisi_kullanir(self):
         # Polimorfizm: istemci yalnızca soyut Creator'ı bilir.
         for fabrika in (StandartSistemFabrikasi(), HazirPaketFabrikasi()):

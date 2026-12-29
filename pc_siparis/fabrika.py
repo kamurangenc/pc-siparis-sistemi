@@ -194,7 +194,9 @@ class HazirPaketFabrikasi(BilgisayarFabrikasi):
             tarif = self._paketler[secim.lower()]
         except KeyError:
             raise ValueError(f"Bilinmeyen paket: '{secim}'. Desteklenenler: {', '.join(self._paketler)}") from None
-        bilgisayar = self._temel_fabrika.bilgisayar_olustur(tarif.temel_kasa)
+        # Temel fabrikanın istemcisi olarak onun da kalite kontrolünden geçmiş kasa alınır; yoksa donanımın
+        # fiyatı ve parçaları hatalı kasayı gizlerdi. Seri numarasını paket kendi fabrikasından alır.
+        bilgisayar = self._temel_fabrika.onizle(tarif.temel_kasa)
         for donanim in tarif.donanimlar:
             bilgisayar = donanim(bilgisayar)
         return bilgisayar
