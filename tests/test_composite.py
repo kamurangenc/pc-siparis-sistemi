@@ -80,6 +80,11 @@ class SistemGrubuTestleri(unittest.TestCase):
     def test_tek_bilgisayara_alt_kalem_eklenemez(self):
         self.assertFalse(hasattr(OfisKasasi(), "ekle"))
 
+    def test_eklenebilir_kalem_tip_sorgulamadan_bulunur(self):
+        self.assertIs(self.lab.grup_olarak(), self.lab)
+        for yaprak in (OfisKasasi(), RamYukseltmeDecorator(OfisKasasi())):
+            self.assertIsNone(yaprak.grup_olarak())
+
 
 class TopluSiparisTestleri(unittest.TestCase):
     def setUp(self):
@@ -147,6 +152,16 @@ class TopluSiparisPenceresiTestleri(unittest.TestCase):
         self.toplu.siparisi_tamamla()
         self.assertEqual(self.uyg.siparisler[0].odeme.liste_fiyati, Decimal("115000.00"))
         self.assertEqual(self.toplu.sepet.sistem_sayisi(), 0)
+
+    def test_sistem_seciliyken_ekleme_onun_grubuna_gider(self):
+        self.toplu.grup_adi_var.set("Muhasebe")
+        self.toplu.grup_ekle()
+        self._ekle("ofis", 1)
+        grup_satiri = self.toplu.agac.get_children(self.toplu.agac.get_children()[0])[0]
+        self.toplu.agac.selection_set(self.toplu.agac.get_children(grup_satiri)[0])
+        self._ekle("oyun", 1)
+        self.assertEqual(len(self.toplu.sepet.satirlar()), 1)
+        self.assertEqual(len(self.toplu.sepet.satirlar()[0].kalem.satirlar()), 2)
 
     def test_secili_satiri_cikarma(self):
         self._ekle("ofis", 2)

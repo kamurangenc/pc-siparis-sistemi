@@ -52,6 +52,10 @@ class ISiparisKalemi(ABC):
         """Alt kalemler; yaprakta boştur. İstemci ağacı tip sorgulamadan gezebilir."""
         return ()
 
+    def grup_olarak(self) -> SistemGrubu | None:
+        """Kaleme alt kalem eklenebiliyorsa kendisi, yaprakta None (GoF'taki GetComposite); istemci tip sorgulamaz."""
+        return None
+
     def icerir(self, aranan: ISiparisKalemi) -> bool:
         """Aranan kalem bu kalemin kendisi ya da herhangi bir düzeydeki alt kalemi mi?"""
         return aranan is self or any(s.kalem.icerir(aranan) for s in self.satirlar())
@@ -108,6 +112,9 @@ class SistemGrubu(ISiparisKalemi):
 
     def satirlar(self) -> tuple[GrupSatiri, ...]:
         return tuple(self._satirlar)
+
+    def grup_olarak(self) -> SistemGrubu:
+        return self
 
     def aciklama(self) -> str:
         return f"{self.ad} ({self.sistem_sayisi()} sistem)"

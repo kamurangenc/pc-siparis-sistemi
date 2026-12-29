@@ -123,7 +123,7 @@ class TopluSiparisPenceresi:
         if not secim or secim[0] not in self._dugumler:
             return self.sepet
         ust_grup, satir = self._dugumler[secim[0]]
-        return satir.kalem if isinstance(satir.kalem, SistemGrubu) else ust_grup
+        return satir.kalem.grup_olarak() or ust_grup
 
     def _ciz(self, secilecek: SistemGrubu) -> None:
         self.agac.delete(*self.agac.get_children())
