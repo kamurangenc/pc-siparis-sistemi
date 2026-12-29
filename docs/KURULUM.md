@@ -92,7 +92,8 @@ kaldığı yerden devam eder. Pencerede **Sipariş Geçmişi** düğmesi, konsol
 siparişleri ve toplam ciroyu gösterir. Geçmişi sıfırlamak için bu dosyayı silmek yeterlidir.
 
 Geçmişteki bir sipariş için iki belge üretilebilir: **sipariş fişi** (müşteriye; ürün, ödeme, tutarlar) ve
-**montaj iş emri** (teknik servise; işaretlenecek parça listesi, fiyat içermez).
+**montaj iş emri** (teknik servise; işaretlenecek parça listesi, fiyat içermez). Toplu siparişte ikisi de bölümleri gösterir (ör. "1 x Muhasebe (5 sistem)" altında
+"5 x Ofis Kasası"); bu özellikten önce verilmiş siparişlerde yalnızca toplam ve parça listesi bulunur.
 
 - **Pencere:** Sipariş Geçmişi tablosunda satır seçilir, belge düğmesine basılır ve kayıt yeri seçilir.
 - **Konsol:** Geçmiş listelendikten sonra sipariş numarası ve belge türü yazılır (boş bırakılırsa menüye dönülür).
@@ -156,7 +157,7 @@ python -m unittest discover -s tests -v
 Beklenen son satırlar:
 
 ```
-Ran 146 tests in ...s
+Ran 155 tests in ...s
 
 OK
 ```
@@ -169,7 +170,7 @@ Testler ağ erişimi veya API anahtarı gerektirmez. Ayrıntılar için [TEST.md
 main.py              Konsol uygulamasının giriş noktası
 gui.py               Pencere uygulamasının giriş noktası
 demo.py              Etkileşimsiz örnek senaryo
-requirements.txt     İsteğe bağlı bağımlılık (anthropic)
+requirements.txt     İsteğe bağlı bağımlılıklar (google-genai, anthropic)
 pc_siparis/          Uygulama kodu (her kalıp ayrı modülde)
   ai/                AI donanım öneri asistanı
 tests/               Otomatik testler (unittest)

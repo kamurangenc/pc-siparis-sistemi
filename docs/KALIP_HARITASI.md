@@ -17,7 +17,9 @@ seri no) bir kez tanımlar; yalnızca "ne üretileceği" (`bilgisayar_olustur`) 
 bırakılır. İstemciler factory method'u doğrudan çağırmaz: gerçek üretim için
 `siparis_icin_hazirla`, fiyat/katalog bilgisi için `onizle` (kalite kontrol yapılır, seri numarası
 verilmez) kullanılır. Üretilen her bilgisayar bir `UretimKaydi` taşır; `esini_uret()` aynı yapılandırmayı ortak
-süreçten yeniden geçirir, böylece adetli siparişte her bilgisayar kendi seri numarasını alır. Konsol, pencere ve AI araçları hangi fabrika verilirse verilsin aynı kodu
+süreçten yeniden geçirir, böylece adetli siparişte her bilgisayar kendi seri numarasını alır.
+`HazirPaketFabrikasi` da temel fabrikanın istemcisidir: paketin kasasını `onizle` ile, yani kalite kontrolünden
+geçmiş olarak alır; hatalı bir kasa üstüne takılan donanımın fiyatıyla gizlenemez. Konsol, pencere ve AI araçları hangi fabrika verilirse verilsin aynı kodu
 çalıştırır. `StandartSistemFabrikasi` ürettiği kasaya seçili platform fabrikasını (Abstract Factory,
 bkz. bölüm 9) verir.
 
@@ -507,11 +509,16 @@ Adetli eklemede her bilgisayar ayrıca üretilir: `IBilgisayar.esini_uret()` ayn
 ortak sürecinden (`siparis_icin_hazirla`: üret → kalite kontrol → seri no) yeniden geçirir ve
 `SistemGrubu.birimleri_ekle` bu birimleri tek satırda toplar. Böylece 5 adetlik satırda 5 farklı seri numarası olur.
 
+`dokum_satirlari()` ağacı düz satırlara (`DokumSatiri`: düzey, adet, açıklama, satır toplamı) çevirir. `SiparisIsleyici`
+bunu tip sormadan siparişe ekler, defter de kayıtla birlikte saklar; "Muhasebe: 5 ofis kasası" ayrımı sipariş
+geçmişinde kaybolmaz. Ekrandaki döküm de aynı satırlardan yazılır. Pencere, seçili kaleme ekleme yapılıp
+yapılamayacağını `isinstance` ile değil `grup_olarak()` ile öğrenir (yaprakta `None`, grupta kendisi).
+
 | Rol | Sınıf | Dosya |
 |---|---|---|
 | Component | `ISiparisKalemi` | `pc_siparis/siparis_kalemi.py` |
 | Leaf | `IBilgisayar` ürünleri (`OfisKasasi`, `OyunKasasi` ve donanım eklenmiş hâlleri) | `pc_siparis/urunler.py`, `pc_siparis/dekoratorler.py` |
-| Composite | `SistemGrubu` (satırları `GrupSatiri`) | `pc_siparis/siparis_kalemi.py` |
+| Composite | `SistemGrubu` (satırları `GrupSatiri`, saklanan dökümü `DokumSatiri`) | `pc_siparis/siparis_kalemi.py` |
 | Client | `SiparisIsleyici`; ağacı kuran `KonsolUygulamasi._toplu_siparis` ve `TopluSiparisPenceresi` | `siparis.py`, `konsol.py`, `pencere_toplu.py` |
 
 ```mermaid
@@ -524,6 +531,8 @@ classDiagram
         +sistem_sayisi()* int
         +seri_numaralari()* list
         +satirlar() tuple
+        +grup_olarak() SistemGrubu
+        +dokum_satirlari() list~DokumSatiri~
         +dokum() list
     }
     class IBilgisayar {
@@ -544,6 +553,13 @@ classDiagram
         +kalem: ISiparisKalemi
         +adet: int
     }
+    class DokumSatiri {
+        +duzey: int
+        +adet: int
+        +aciklama: str
+        +tutar: Decimal
+        +metin(fiyatli) str
+    }
     ISiparisKalemi <|-- IBilgisayar
     ISiparisKalemi <|-- SistemGrubu
     IBilgisayar <|-- OfisKasasi
@@ -551,6 +567,7 @@ classDiagram
     IBilgisayar <|-- DonanimDecorator
     SistemGrubu *--> "*" GrupSatiri
     GrupSatiri o--> "1..*" ISiparisKalemi : birimler
+    ISiparisKalemi ..> DokumSatiri : üretir
     SiparisIsleyici ..> ISiparisKalemi : siparisi_tamamla(kalem)
 ```
 
@@ -575,7 +592,9 @@ yazsaydı sıra ve biçim tekrarlanır, zamanla birbirinden ayrılırdı.
 adımları doldurur; `olustur` `typing.final` ile işaretlidir. `_baslik` ve `_icerik` zorunlu adımlardır,
 `_siparis_bilgileri` tüm belgelerde ortaktır, `_alt_not` boş varsayılanlı kancadır (hook): fiş onu doldurur, iş emri
 kullanmaz ve belgede o bölüm hiç yer almaz. İş emri fiyat içermez; toplu siparişte aynı parçalar adediyle tek satırda
-gösterilir. Belge, sipariş geçmişinden seçilen `SiparisKaydi`'ndan üretilip metin dosyasına kaydedilir.
+gösterilir. Belge, sipariş geçmişinden seçilen `SiparisKaydi`'ndan üretilip metin dosyasına kaydedilir. Toplu
+siparişin bölümleri iki belgede de ürün satırının altında yer alır: fişte tutarlarıyla, iş emrinde fiyatsız. Tek
+bilgisayarda ve dökümü saklanmamış eski kayıtlarda bu satırlar yazılmaz.
 
 | Rol | Sınıf | Dosya |
 |---|---|---|
@@ -638,7 +657,10 @@ yeni bir alt sınıftır: `belge_turleri()` onu bulur, iki arayüzde de seçenek
 | Değişiklik | Eklenen sınıflar | Değiştirilen sınıflar | Karşılayan kalıp | Git etiketi |
 |---|---|---|---|---|
 | 1. değişiklik: Singleton + Factory ile genişletme (15–16 Aralık 2026) | **Singleton:** `SiparisKayitDefteri`, `SiparisKaydi` (kayit.py), `SiparisGecmisiPenceresi` (pencere_gecmis.py). **Abstract Factory:** `IPlatformFabrikasi`, `IntelPlatformFabrikasi`, `AmdPlatformFabrikasi`, `IIslemci`, `IAnakart`, `IBellek` ve altı somut parça sınıfı (platformlar.py), `TemelKasa` (urunler.py) | `SiparisIsleyici.siparisi_tamamla` (numara ve kayıt defterden); `OfisKasasi`/`OyunKasasi` (parçalar platformdan, varsayılan fiyatlar korundu); `StandartSistemFabrikasi` (`platform_sec`); konsol ve pencerede platform seçimi, sipariş geçmişi ve müşteri adı; `main.py`/`gui.py` (kayıt dosyası) | Singleton, Abstract Factory | `degisiklik-1` |
-| 2. değişiklik: Composite + Template Method ile genişletme (26–28 Aralık 2026) | **Composite:** `ISiparisKalemi`, `SistemGrubu`, `GrupSatiri` (siparis_kalemi.py), `TopluSiparisPenceresi` (pencere_toplu.py), `UretimKaydi` (urunler.py). **Template Method:** `SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri` (belgeler.py) | `IBilgisayar` (`ISiparisKalemi` yaprağı; `seri_no`, `esini_uret`); `DonanimDecorator` (eşi üretilirken donanım yeni kasaya takılır); `BilgisayarFabrikasi` ve alt sınıfları (üretim kaydı, eş üretimde platformun korunması); `SiparisIsleyici`/`Siparis` (`ISiparisKalemi` ile çalışır, seri numaralarını taşır); `KonsolUygulamasi` (toplu sipariş, belge üretme), `PencereUygulamasi` (toplu sipariş düğmesi), `SiparisGecmisiPenceresi` (belge düğmeleri) | Composite, Template Method | `degisiklik-2` |
+| 2. değişiklik: Composite + Template Method ile genişletme (26–29 Aralık 2026) | **Composite:** `ISiparisKalemi`, `SistemGrubu`, `GrupSatiri`, `DokumSatiri` (siparis_kalemi.py), `TopluSiparisPenceresi` (pencere_toplu.py), `UretimKaydi` (urunler.py). **Template Method:** `SiparisBelgesi`, `SiparisFisi`, `MontajIsEmri` (belgeler.py) | `IBilgisayar` (`ISiparisKalemi` yaprağı; `seri_no`, `esini_uret`); `DonanimDecorator` (eşi üretilirken donanım yeni kasaya takılır); `BilgisayarFabrikasi` ve alt sınıfları (üretim kaydı, eş üretimde platformun korunması); `SiparisIsleyici`/`Siparis` (`ISiparisKalemi` ile çalışır, seri numaralarını ve bölüm dökümünü taşır); `SiparisKayitDefteri`/`SiparisKaydi` (bölüm dökümünü saklar); `KonsolUygulamasi` (toplu sipariş, belge üretme), `PencereUygulamasi` (toplu sipariş düğmesi), `SiparisGecmisiPenceresi` (belge düğmeleri) | Composite, Template Method | `degisiklik-2` |
+
+`degisiklik-2` etiketi 28 Aralık 2026 hâlini gösterir. Bölüm dökümünün saklanması (`DokumSatiri`), `grup_olarak()` ve
+paket kasasının kalite kontrolü 29 Aralık'ta, etiketten sonraki commit'lerle eklendi.
 
 1. değişiklikte ilk değerlendirmede işaret edilen noktalar da giderildi: AI araçları Factory Method'un
 ortak sürecini (`siparis_icin_hazirla` / `onizle`) kullanıyor, `son_seri_no` `__init__` içinde tanımlı,

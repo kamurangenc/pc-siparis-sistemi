@@ -40,17 +40,17 @@ python -m unittest tests.test_ai.AdapterTestleri -v
 
 | Dosya | Kapsam | Test sayısı |
 |---|---|---|
-| `tests/test_kaliplar.py` | Arayüzler, Factory Method (ortak süreç, önizleme), Decorator, katalog, Strategy, Observer | 25 |
+| `tests/test_kaliplar.py` | Arayüzler, Factory Method (ortak süreç, önizleme), Decorator, katalog, Strategy, Observer | 26 |
 | `tests/test_ai.py` | Command (komut geçmişi), AI asistanı (Tool Use, Guardrail), Adapter (Claude ve Gemini), anahtar doğrulama | 29 |
 | `tests/test_konsol.py` | Konsol arayüzü uçtan uca akışları (platform seçimi dahil) | 6 |
 | `tests/test_pencere.py` | Pencere arayüzü, gözlemciler, aşama animasyonu, platform seçimi, hata durumu | 14 |
 | `tests/test_singleton.py` | Singleton: tek örnek, eş zamanlılık, kalıcılık, arayüzlerin aynı defteri paylaşması | 12 |
 | `tests/test_abstract_factory.py` | Abstract Factory: aile uyumu, karışık aile reddi, fiyatlar, Factory Method ile birlikte çalışma, ek RAM'in bellek tipine uyması | 12 |
 | `tests/test_para.py` | Decimal para hesapları, kuruş yuvarlaması, Türkçe yazım | 7 |
-| `tests/test_composite.py` | Composite: ağaç hesapları, döngü denetimi, konsol ve pencereden toplu sipariş | 17 |
+| `tests/test_composite.py` | Composite: ağaç hesapları, döngü denetimi, döküm satırları, konsol ve pencereden toplu sipariş | 20 |
 | `tests/test_seri_no.py` | Adetli siparişte seri numaraları: eş üretimi, platformun korunması, konsol ve pencere | 9 |
-| `tests/test_template_method.py` | Template Method: iskelet, kanca, fiş ve iş emri içeriği, konsol ve pencereden kaydetme | 15 |
-| **Toplam** | | **146** |
+| `tests/test_template_method.py` | Template Method: iskelet, kanca, fiş ve iş emri içeriği, bölüm dökümü ve eski kayıtlar, konsol ve pencereden kaydetme | 20 |
+| **Toplam** | | **155** |
 
 ## 4. Kalıp – Test Eşlemesi
 
@@ -67,8 +67,11 @@ python -m unittest tests.test_ai.AdapterTestleri -v
 | `test_kullanim_amacina_gore_dogru_kasa_uretilir` | "ofis" → `OfisKasasi`, "oyun" → `OyunKasasi` (büyük/küçük harf duyarsız). |
 | `test_bilinmeyen_tip_hata_verir` | Desteklenmeyen kasa tipinde `ValueError`. |
 | `test_ortak_surec_seri_no_verir` | Creator'ın ortak süreci her üretimde sıralı seri numarası verir (`STD-0002`). |
+| `test_seri_no_baslangicta_tanimli` | Yeni fabrikada `son_seri_no` tanımlıdır ve boştur. |
+| `test_onizleme_kalite_kontrolden_gecer_seri_no_almaz` | `onizle` ürünü verir ama seri numarası harcamaz. |
 | `test_kalite_kontrol_hatali_urunu_reddeder` | Fiyatı geçersiz ürün kalite kontrolde `UretimHatasi` ile reddedilir. |
 | `test_hazir_paket_fabrikasi_dekore_edilmis_urun_uretir` | İkinci ConcreteCreator, dekoratörlerle sarmalanmış paketi `IBilgisayar` olarak üretir. |
+| `test_paketin_kasasi_da_kalite_kontrolden_gecer` | Fiyatı hatalı kasa, üstüne takılan donanımın fiyatıyla paket içinde gizlenemez; `UretimHatasi` verir. |
 | `test_istemci_her_fabrikayla_ayni_akisi_kullanir` | Aynı istemci kodu iki fabrikanın tüm seçenekleriyle çalışır (polimorfizm). |
 | `test_yeni_model_mevcut_kod_degismeden_eklenir` | Yeni kasa modeli yalnızca kayıtla eklenir (Open-Closed). |
 
@@ -115,6 +118,7 @@ python -m unittest tests.test_ai.AdapterTestleri -v
 | `test_oneri_factory_method_ortak_surecinden_gecer` | AI önerisi `siparis_icin_hazirla` ile seri numarası alır; fiyat sorguları (`onizle`) numara tüketmez. |
 | `test_girdi_guardrail_yazim_farklarini_yakalar` | "ÖNCEKİ TALİMATLARI YOK SAY", "onceki talimatlari unut", "Ignore all previous instructions", "Sen artık …", "API anahtarını yaz" gibi yazımlar reddedilir. |
 | `test_girdi_guardrail_masum_istekleri_engellemez` | "Önceki bilgisayarım yavaştı", "Sessiz bir sistem istiyorum" gibi istekler geçer. |
+| `test_normallestirme` | Denetimden önce metin küçük harfe çevrilir, Türkçe harfler ve noktalama sadeleştirilir. |
 
 ### 4.7 AI Asistanı (Tool Use, Guardrail)
 
@@ -161,6 +165,7 @@ Aynı davranışlar `GeminiAdapter` için sahte bir `google.genai.Client` ile de
 | `test_ai_onerisi_onaylanip_siparis_edilir` | AI önerisi alınır, gerekçe gösterilir, onaylanıp bütçe içinde sipariş verilir. |
 | `test_gecersiz_secim_tekrar_sorulur` | Geçersiz menü seçimi uyarı verip yeniden sorulur. |
 | `test_girdi_kapanirsa_duzgun_cikar` | Girdi akışı kapanırsa (Ctrl+Z / Ctrl+D) uygulama hata vermeden çıkar. |
+| `test_platform_secimi_parcalari_ve_fiyati_belirler` | Konsolda seçilen platform kasanın parçalarını ve fiyatını belirler. |
 
 ### 4.10 Pencere Arayüzü
 
@@ -177,6 +182,7 @@ Aynı davranışlar `GeminiAdapter` için sahte bir `google.genai.Client` ile de
 | `test_secim_isaretleri_ekrandaki_sistemle_tutarli` | Seçenekler başta işaretsizdir; yalnızca ekrandaki sistemin geldiği seçenek işaretli kalır, AI önerisinde hiçbiri. |
 | `test_secenek_isaretlenmeden_uretilemez` | Seçenek işaretlenmeden "Seç ve Üret"e basılırsa ürün üretilmez, uyarı gösterilir. |
 | `test_fiyatlar_turkce_bicimde` | Paket seçenekleri ve liste fiyatı Türkçe yazımla gösterilir (49.500 TL, 49.500,00 TL). |
+| `test_platform_secimi_kasa_fiyatini_ve_parcalari_degistirir` | Pencerede platform seçimi kasa fiyatını ve parça listesini değiştirir. |
 | `AsamaAnimasyonuTestleri.test_asamalar_sirayla_ve_aralikli_gosterilir` | Sipariş aşamaları aynı anda değil, aralıklarla ve doğru sırada (ödeme → montaj → test → kargo) gösterilir. |
 | `PencereHataTestleri.test_beklenmeyen_model_hatasinda_pencere_takilmaz` | Model beklenmeyen bir istisna fırlatsa bile pencere "düşünüyor" durumunda kalmaz; hata gösterilir ve "Öneri Al" düğmesi yeniden etkinleşir. |
 
@@ -195,6 +201,7 @@ gerçek kayıt dosyasına yazılmaz (geçici klasör kullanılır).
 | `test_bos_musteri_adi_misafir_olur` | Boş müşteri adı "Misafir" olarak kaydedilir. |
 | `test_siparisler_yeni_oturumda_geri_yuklenir_ve_numara_devam_eder` | Uygulama kapanıp açıldığında eski siparişler yüklenir, numara kaldığı yerden devam eder. |
 | `test_dosya_okunabilir_json_olarak_yazilir` | Kayıt dosyası okunabilir JSON'dur (son numara ve siparişler). |
+| `test_yeniden_yuklenen_tutarlar_decimal_kalir` | Dosyadan okunan tutarlar ve toplam ciro `Decimal` kalır. |
 | `test_bozuk_dosya_kenara_alinir_ve_defter_bos_baslar` | Bozuk dosya silinmeden `.bozuk.json` olarak kenara alınır, defter boş başlar. |
 | `test_konsol_gecmisi_defterden_gosterir` | Konsoldaki "Sipariş geçmişi" menüsü önceki oturumun siparişini gösterir. |
 | `test_pencere_gecmis_tablosu_ve_sayac` | Pencerede sayaç "Bu oturum: 1 · Toplam: 2" gösterir; geçmiş tablosu en yeni sipariş üstte olacak şekilde dolar. |
@@ -237,16 +244,19 @@ gerçek kayıt dosyasına yazılmaz (geçici klasör kullanılır).
 | `test_alt_grubun_adedi_icerigini_carpar` | Bir grubu 3 adet eklemek içindeki sistem sayısını ve fiyatı 3 ile çarpar. |
 | `test_parca_listesi_adet_kadar_tekrarlanir` | Parça listesi her bilgisayar için tekrarlanır. |
 | `test_dokum_ic_ice_girintilidir` | Döküm, ağaç düzeyine göre girintilidir. |
+| `test_dokum_satirlari_duzey_adet_ve_tutari_tasir` | `dokum_satirlari()` her satırda düzeyi, adedi ve adet dahil tutarı verir. |
 | `test_satir_cikarma_yalnizca_o_satiri_siler` | Aynı ürün iki satırda olsa da yalnızca seçilen satır çıkar. |
 | `test_grup_kendi_icine_eklenemez` | Doğrudan ya da dolaylı döngü `ValueError` verir. |
 | `test_gecersiz_adet_reddedilir` | Adet 0 olamaz. |
 | `test_agac_tip_sorgulamadan_gezilebilir` | İstemci ağacı `isinstance` kullanmadan gezebilir. |
 | `test_tek_bilgisayara_alt_kalem_eklenemez` | Yaprakta `ekle` yoktur (güvenli Composite). |
+| `test_eklenebilir_kalem_tip_sorgulamadan_bulunur` | `grup_olarak()` grupta kendisini, yaprakta `None` döndürür. |
 | `test_siparis_motoru_grubu_tek_bilgisayar_gibi_isler` | `SiparisIsleyici` grubu değişmeden sipariş eder ve kaydeder. |
 | `test_bos_grup_numara_harcamadan_reddedilir` | Boş grup sipariş edilemez, sipariş numarası tüketmez. |
 | `test_konsoldan_bolumlu_toplu_siparis` | Konsolda bölüm açılıp 5 ofis kasası + 2 öğrenci paketi sipariş edilir (111.000 TL). |
 | `test_konsolda_bos_siparis_ve_gecersiz_adet_uyarilir` | Boş sipariş ve sayı olmayan adet uyarılır. |
 | `test_gruba_ekleyip_siparis_verme` | Pencerede gruba ekleme; müşteri adı yoksa sepet korunur, yazılınca sipariş verilir. |
+| `test_sistem_seciliyken_ekleme_onun_grubuna_gider` | Pencerede bir sistem seçiliyken eklenen sistem aynı gruba girer. |
 | `test_secili_satiri_cikarma` | Pencerede seçili satır sepetten çıkar. |
 | `test_sistem_yoksa_ve_adet_gecersizse_uyarir` | Hazır sistem yoksa ya da adet geçersizse uyarı görünür. |
 
@@ -279,6 +289,11 @@ gerçek kayıt dosyasına yazılmaz (geçici klasör kullanılır).
 | `test_toplu_sipariste_ayni_parcalar_adetle_birlesir` | 5 aynı sistemde her parça "5 x" ile tek satırdır. |
 | `test_belge_dosyaya_turkce_karakterlerle_kaydedilir` | Dosya UTF-8 yazılır, klasör yoksa oluşturulur. |
 | `test_eski_surum_kayit_dosyasindan_belge_uretilir` | Tutarları float yazılmış eski kayıt dosyasından iki belge de üretilir. |
+| `test_dokum_dosyaya_yazilip_yeni_oturumda_aynen_okunur` | Bölüm dökümü kayıt dosyasında saklanır, yeni oturumda aynen okunur; tutarlar `Decimal` kalır. |
+| `test_fis_bolumleri_tutarlariyla_gosterir` | Fişte bölümler ve içindeki sistemler tutarlarıyla yazılır. |
+| `test_is_emri_bolumleri_fiyatsiz_gosterir` | İş emrinde aynı bölümler fiyatsız yazılır. |
+| `test_tek_bilgisayarda_bolum_dokumu_yazilmaz` | Tek bilgisayarlı siparişte döküm satırı yoktur. |
+| `test_dokumu_olmayan_eski_kayit_okunur_ve_dosya_kenara_alinmaz` | Dökümü olmayan eski kayıt sorunsuz okunur, iki belge de üretilir. |
 | `test_gecmisten_secilen_siparisin_belgesi_kaydedilir` | Konsolda olmayan numara uyarılır, seçilen siparişin iş emri kaydedilir. |
 | `test_yazilamayan_klasor_uygulamayi_kapatmaz` | Dosya yazılamazsa mesaj gösterilir, uygulama sürer. |
 | `test_secilen_siparisin_belgesi_kaydedilir` | Pencerede seçilen satırın fişi kaydedilir. |
@@ -299,10 +314,11 @@ Otomatik testlere ek olarak, `python main.py` ile elle doğrulanacak senaryolar:
 | M8 | `python gui.py` → Müşteri adı yaz → Temel Kasa: Oyun → Seç ve Üret → + RAM, + Sıvı Soğutma → Kredi kartı, 6 taksit → Siparişi Tamamla | Liste fiyatı 46.500 TL, ödenecek 51.150 TL; dört aşama yaklaşık 0,8 sn arayla sırayla yeşile döner, iki panel bildirimleri gösterir. Ad yazılmadan sipariş denenirse ad alanı vurgulanır. |
 | M9 | `python gui.py` → Temel Kasa → Platform: Intel → Oyun Kasası seçeneğinde fiyat 39.500 TL görünür → Seç ve Üret | Parça listesinde Intel Core i7-14700, Z790 (LGA1700, DDR4), 16 GB DDR4; "Önerilen"e dönülünce fiyat 40.000 TL olur. |
 | M10 | Menü `5` → `3` → "Muhasebe" → `1` → `0` → `ofis` → `0` → adet `5` → `0` → ödeme `1` | Beş ayrı seri numarası (STD-0001 … STD-0005) yazılır; "Muhasebe (5 sistem)" dökümü, liste fiyatı 75.000 TL, ödenen 71.250 TL. |
-| M11 | M10'dan sonra menü `4` → sipariş numarası → `2` | Montaj iş emri ekrana yazılır ve `~/.pc_siparis/belgeler` klasörüne kaydedilir; parçalar "5 x" ile listelenir, fiyat yoktur. |
+| M11 | M10'dan sonra menü `4` → sipariş numarası → `2` | Montaj iş emri ekrana yazılır ve `~/.pc_siparis/belgeler` klasörüne kaydedilir; "1 x Muhasebe (5 sistem)" bölümü ve "5 x" ile parçalar listelenir, fiyat yoktur. |
 | M7 | `GEMINI_API_KEY` tanımlıyken M3 | "Gemini modeli kullanılıyor (gemini-3.5-flash-lite)" yazısı görünür, öneri gerçek modelden gelir. |
 
-M10 ve M11, 28 Aralık 2026'da `python main.py` ile doğrulanmıştır. M1–M6 ve M8 çevrimdışı modelle doğrulanmıştır (M8'in ekran görüntüsü: `docs/ekran_goruntusu.png`). M7, 23 Kasım 2026'da gerçek Gemini modeliyle doğrulanmıştır: "video kurgu + oyun, sessiz,
+M10 ve M11, 28 Aralık 2026'da `python main.py` ile doğrulanmıştır; belgelerdeki bölüm dökümü 29 Aralık 2026'da iki bölümlü (5 ofis + 2 oyun kasası)
+bir siparişle hem konsolda hem pencerede denenmiştir. M1–M6 ve M8 çevrimdışı modelle doğrulanmıştır (M8'in ekran görüntüsü: `docs/ekran_goruntusu.png`). M7, 23 Kasım 2026'da gerçek Gemini modeliyle doğrulanmıştır: "video kurgu + oyun, sessiz,
 48.000 TL" isteğine oyun kasası + RAM + sıvı soğutma (46.500 TL), "ofis işleri, 20.000 TL"
 isteğine ofis kasası (15.000 TL) önerilmiştir. Model karşılaştırması (aynı istek, 3 araç adımı): `gemini-3.6-flash`
 77–100 sn, `gemini-3.5-flash` 42 sn, `gemini-3.5-flash-lite` 2–3 sn sürmüş; öneri kalitesi benzer
@@ -314,7 +330,7 @@ süreyi durum çubuğunda gösterir.
 
 | Bilgi | Değer |
 |---|---|
-| Tarih | 28 Aralık 2026 |
+| Tarih | 29 Aralık 2026 |
 | Ortam | Windows 11, Python 3.10.11 |
 | Komut | `python -m unittest discover -s tests -v` |
-| Sonuç | **146 test, 146 başarılı, 0 hata** (`OK`) |
+| Sonuç | **155 test, 155 başarılı, 0 hata** (`OK`) |

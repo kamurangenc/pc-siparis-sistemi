@@ -7,6 +7,8 @@ classDiagram
         +sistem_sayisi()* int
         +seri_numaralari()* list
         +satirlar() tuple
+        +grup_olarak() SistemGrubu
+        +dokum_satirlari() list~DokumSatiri~
         +dokum() list
     }
     class IBilgisayar {
@@ -27,6 +29,13 @@ classDiagram
         +kalem: ISiparisKalemi
         +adet: int
     }
+    class DokumSatiri {
+        +duzey: int
+        +adet: int
+        +aciklama: str
+        +tutar: Decimal
+        +metin(fiyatli) str
+    }
     ISiparisKalemi <|-- IBilgisayar
     ISiparisKalemi <|-- SistemGrubu
     IBilgisayar <|-- OfisKasasi
@@ -34,4 +43,5 @@ classDiagram
     IBilgisayar <|-- DonanimDecorator
     SistemGrubu *--> "*" GrupSatiri
     GrupSatiri o--> "1..*" ISiparisKalemi : birimler
+    ISiparisKalemi ..> DokumSatiri : üretir
     SiparisIsleyici ..> ISiparisKalemi : siparisi_tamamla(kalem)
